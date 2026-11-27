@@ -146,14 +146,16 @@ function SliderAnswer({ q, guess, setGuess, done, last }: { q: Question; guess: 
     const truth = Number(q.answer.value);
     const g = pct(o, guess), a = pct(o, truth), lo = Math.min(g, a), hi = Math.max(g, a);
     const clampLabel = (x: number) => Math.min(82, Math.max(18, x));
+    // When the two dots nearly overlap, lift the answer and drop your guess so both stay visible.
+    const close = Math.abs(g - a) < 6;
     return (
       <div className={s.track} aria-label={`You guessed ${fmt(guess)}. The answer is ${fmt(truth)}.`} role="img">
         <div className={s.ln} />
         <div className={s.gap} style={{ left: `${lo}%`, width: `${hi - lo}%`, background: scoreColour(last.p) }} />
-        <div className={s.dot} style={{ left: `${g}%`, background: "#fff" }} />
-        <div className={s.dot} style={{ left: `${a}%`, background: "var(--tc)" }} />
-        <div className={s.lb} style={{ top: 0, left: `${clampLabel(a)}%`, color: "var(--tc)" }}>Answer {fmt(truth)}</div>
-        <div className={s.lb} style={{ top: 56, left: `${clampLabel(g)}%`, color: "#fff" }}>You {fmt(guess)}</div>
+        <div className={s.dot} style={{ left: `${g}%`, background: "var(--card)", top: close ? 44 : undefined }} />
+        <div className={s.dot} style={{ left: `${a}%`, background: "var(--tc)", top: close ? 18 : undefined }} />
+        <div className={s.lb} style={{ top: close ? -6 : 0, left: `${clampLabel(a)}%` }}>Answer {fmt(truth)}</div>
+        <div className={s.lb} style={{ top: close ? 70 : 62, left: `${clampLabel(g)}%`, color: "var(--mute)" }}>You {fmt(guess)}</div>
       </div>
     );
   }

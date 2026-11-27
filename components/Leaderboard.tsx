@@ -90,7 +90,7 @@ export function Leaderboard({ topicId, topicName }: { topicId: string; topicName
           <span>You’re <b>#{mine.rank}</b> of {mine.players}{" "}
             {move > 0 && <span className={s.up}>▲{move}</span>}{move < 0 && <span className={s.down}>▼{-move}</span>}
           </span>
-          <Link className="small" href={`/play/${topicId}`}>Play again</Link>
+          <Link href={`/play/${topicId}`}>Play again</Link>
         </div>
       )}
 

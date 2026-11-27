@@ -1,8 +1,11 @@
-.bento { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.tile { box-sizing: border-box; text-decoration: none; border-radius: 24px; padding: 16px; min-height: 150px; display: flex; flex-direction: column; justify-content: space-between; color: var(--dark); box-shadow: 0 6px 0 rgba(0,0,0,.35); transition: transform .1s; }
-.tile:active { transform: translateY(3px); }
-.wide { grid-column: span 2; min-height: 128px; }
-.tile svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.t { font: 700 21px/1.1 var(--display); }
-.s { font: 600 13px var(--body); opacity: .75; }
-.soon span { font-size: 13px; color: var(--mute); border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; }
+.bento { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.tile { box-sizing: border-box; text-decoration: none; border-radius: 24px; padding: 14px; min-height: 172px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; color: var(--ton); background: var(--tc); border: 3px solid var(--line); box-shadow: 5px 5px 0 var(--line); transition: transform .1s, box-shadow .1s; }
+.tile:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--line); }
+.wide { grid-column: span 2; min-height: 132px; flex-direction: row; align-items: center; }
+.icon { width: 64px; height: 64px; flex: none; }
+.wide .icon { width: 84px; height: 84px; }
+.t { font: 400 21px/1.1 var(--display); display: block; }
+.s { font: 700 15px/1.3 var(--body); opacity: .9; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 4px; }
+.n { display: inline-block; margin-top: 8px; font: 800 15px var(--body); border: 2px solid currentColor; border-radius: 999px; padding: 2px 8px; }
+.soon span { font: 700 15px var(--body); color: var(--mute); border: 2px dashed var(--mute); border-radius: 999px; padding: 5px 12px; }
+.lead { font-size: 17px; color: var(--ink); }

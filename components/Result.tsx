@@ -96,7 +96,7 @@ export function Result({ topic, pack, pts, submit, challenge }: { topic: Topic; 
     const box = document.createElement("div");
     box.className = s.confetti;
     box.setAttribute("aria-hidden", "true");
-    const cs = ["#2EC4B6", "#FF5C8A", "#B5F23D", "#9B8CFF", "#FFC233", "#fff"];
+    const cs = ["#1E4A4F", "#E8673A", "#E9B44C", "#9CC3AE", "#FBF3E0"];
     const n = [25, 50, 90, 140][ti];
     const t = setTimeout(() => {
       box.innerHTML = Array.from({ length: n }, () =>
@@ -141,8 +141,8 @@ export function Result({ topic, pack, pts, submit, challenge }: { topic: Topic; 
         <div className={`${s.b} ${s.full} ${s.hero}`}>
           <div className={s.dwrap}>
             <svg className={s.dial} viewBox="0 0 200 200" aria-hidden="true">
-              <circle cx="100" cy="100" r={R} fill="none" stroke="rgba(0,0,0,.14)" strokeWidth="16" strokeLinecap="round" strokeDasharray={`${ARC} ${C}`} transform="rotate(135 100 100)" />
-              <circle ref={arcRef} cx="100" cy="100" r={R} fill="none" stroke="#0E1015" strokeWidth="16" strokeLinecap="round" strokeDasharray={`0 ${C}`} transform="rotate(135 100 100)" style={{ transition: "stroke-dasharray 1.3s cubic-bezier(.2,.8,.2,1)" }} />
+              <circle cx="100" cy="100" r={R} fill="none" stroke="currentColor" strokeOpacity=".18" strokeWidth="16" strokeLinecap="round" strokeDasharray={`${ARC} ${C}`} transform="rotate(135 100 100)" />
+              <circle ref={arcRef} cx="100" cy="100" r={R} fill="none" stroke="currentColor" strokeWidth="16" strokeLinecap="round" strokeDasharray={`0 ${C}`} transform="rotate(135 100 100)" style={{ transition: "stroke-dasharray 1.3s cubic-bezier(.2,.8,.2,1)" }} />
             </svg>
             <div className={s.dn}><b aria-label={`${total} out of 100`}>{shown}</b><span>out of 100</span></div>
           </div>
@@ -170,7 +170,7 @@ export function Result({ topic, pack, pts, submit, challenge }: { topic: Topic; 
               {!result?.is_first && <span className="small">Practice round: only your first try at this pack counts for the rankings.</span>}
               {standing.percentile != null ? (
                 <>
-                  <span className="small">You beat <b style={{ color: "var(--ink)" }}>{standing.percentile}%</b> of players on {topic.name}.</span>
+                  <span className="small">You beat <b style={{ color: "var(--ink)", fontWeight: 800 }}>{standing.percentile}%</b> of players on {topic.name}.</span>
                   <div className={s.pctBar}><i style={{ width: `${standing.percentile}%` }} /></div>
                 </>
               ) : <span className="small">You’re the first to play this topic. Share it and see who beats you.</span>}
@@ -194,7 +194,7 @@ export function Result({ topic, pack, pts, submit, challenge }: { topic: Topic; 
 
       <h2>Your challenge card</h2>
       <div className={s.poster}>
-        <span className="k" style={{ color: "var(--tc)" }}>DATA BITES · {topic.name.toUpperCase()}</span>
+        <span className={s.posterK}>DATA BITES · {topic.name.toUpperCase()}</span>
         <div className={s.grid5}>{scores.map((p, k) => <i key={k} style={{ background: scoreColour(p) }} />)}</div>
         <div className={s.posterRow}><div className={s.ps}>{total}<small>/100</small></div><div><Medal tier={ti} id="b" /></div></div>
         <div className={s.pc}>Can you beat {name || "me"}?</div>

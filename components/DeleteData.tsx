@@ -31,7 +31,7 @@ export function DeleteData() {
   if (state === "confirm" || state === "working")
     return (
       <div className="row">
-        <button className="btn" style={{ background: "var(--bad)", boxShadow: "0 5px 0 #8f2a2a" }} onClick={run} disabled={state === "working"}>
+        <button className="btn" style={{ background: "var(--bad)", color: "var(--ink)" }} onClick={run} disabled={state === "working"}>
           {state === "working" ? "Deleting…" : "Yes, delete everything"}
         </button>
         <button className="btn ghost" onClick={() => setState("idle")}>Keep it</button>
