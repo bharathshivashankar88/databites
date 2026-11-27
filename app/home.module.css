@@ -1,0 +1,8 @@
+.bento { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tile { box-sizing: border-box; text-decoration: none; border-radius: 24px; padding: 16px; min-height: 150px; display: flex; flex-direction: column; justify-content: space-between; color: var(--dark); box-shadow: 0 6px 0 rgba(0,0,0,.35); transition: transform .1s; }
+.tile:active { transform: translateY(3px); }
+.wide { grid-column: span 2; min-height: 128px; }
+.tile svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.t { font: 700 21px/1.1 var(--display); }
+.s { font: 600 13px var(--body); opacity: .75; }
+.soon span { font-size: 13px; color: var(--mute); border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; }
