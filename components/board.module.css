@@ -1,21 +1,24 @@
-.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; background: var(--card); border: 3px solid var(--line); border-radius: 18px; padding: 4px; }
-.tab { all: unset; cursor: pointer; text-align: center; padding: 10px 6px; border-radius: 12px; font: 800 15px var(--body); color: var(--ink); }
-.tab[aria-selected="true"] { background: var(--tc); color: var(--ton); box-shadow: inset 0 0 0 2px var(--line); }
-.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.row { display: grid; grid-template-columns: 48px 1fr auto; align-items: center; gap: 10px; background: var(--card); border: 3px solid var(--line); border-radius: 18px; padding: 10px 14px; min-height: 60px; box-shadow: 3px 3px 0 var(--line); }
-.row.me { background: var(--tc); color: var(--ton); }
-.row.me .who span { color: inherit; }
-.row.flash { animation: flash 1.4s ease-out; }
-.pos { font: 400 20px var(--display); }
-.top3 .pos { color: var(--orange-d); }
-.row.me .pos { color: inherit; }
-.who { display: flex; flex-direction: column; line-height: 1.25; overflow: hidden; }
-.who b { font-weight: 800; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.who span { font-size: 14px; color: var(--mute); font-weight: 700; }
-.score { font: 400 24px var(--display); }
-.empty { text-align: center; padding: 24px 14px; border: 3px dashed var(--line); border-radius: 18px; color: var(--ink); font-size: 16px; display: flex; flex-direction: column; gap: 14px; background: var(--card); }
-.mine { display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 3px solid var(--line); background: var(--mustard); border-radius: 18px; padding: 12px 14px; font-size: 16px; font-weight: 700; }
-.mine b { font: 400 22px var(--display); }
-.mine a { color: var(--ink); font-weight: 800; }
-.up { color: #2E7D4F; } .down { color: #B23B1E; }
-@keyframes flash { from { box-shadow: 0 0 0 4px var(--orange); } }
+.picker { position: relative; display: flex; align-items: center; gap: 10px; background: var(--cream); color: var(--ink); border: 3px solid var(--teal-ink); border-radius: 999px; padding: 0 16px; min-height: 54px; }
+.picker select { flex: 1; border: 0; background: transparent; padding: 12px 4px; min-height: 0; font: 900 italic 19px var(--display); color: var(--ink); appearance: none; -webkit-appearance: none; border-radius: 0; }
+.picker::after { content: "▼"; position: absolute; right: 18px; pointer-events: none; font-size: 16px; }
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--cream); border: 3px solid var(--teal-ink); border-radius: 16px; overflow: hidden; }
+.tab { all: unset; cursor: pointer; text-align: center; padding: 11px 4px; font: 800 16px var(--body); color: var(--ink); }
+.tab + .tab { border-left: 2.5px solid var(--teal-ink); }
+.tab[aria-selected="true"] { background: var(--mint); }
+.table { padding: 6px 10px 10px; border: 3px solid var(--teal-ink); }
+.list { list-style: none; margin: 0; padding: 0; }
+.row { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 8px; padding: 9px 8px; border-bottom: 1.5px solid rgba(18,48,47,.25); font: 600 17px var(--body); }
+.head { font-weight: 800; border-bottom: 2.5px solid var(--ink); }
+.pos { font-weight: 800; }
+.who { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who small { font-size: 15px; color: var(--mute); }
+.score { font-weight: 800; text-align: right; min-width: 36px; }
+.me { background: var(--mint); border-radius: 10px; border-bottom-color: transparent; }
+.gapRow { font-weight: 800; letter-spacing: 2px; }
+.flash { animation: flash 1.4s ease-out; }
+@keyframes flash { from { background: var(--orange); } }
+.empty { padding: 18px 6px 6px; text-align: center; font-size: 16px; display: flex; flex-direction: column; gap: 14px; }
+.mine { text-align: center; font: 800 17px var(--body); }
+.mine a { color: var(--mint); }
+.up { color: var(--mint); } .down { color: #FF9C7A; }
+.note { text-align: center; font-size: 15px; opacity: .85; }

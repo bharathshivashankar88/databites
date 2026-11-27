@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getPackForTopic, getTopic } from "@/lib/data";
 import { Play } from "@/components/Play";
 import { Shell } from "@/components/Shell";
+import { Header } from "@/components/Header";
 
 export const revalidate = 300;
 
@@ -18,7 +19,8 @@ export default async function PlayPage({ params }: { params: Promise<{ topic: st
   const pack = await getPackForTopic(id);
   if (!pack || pack.questions.length === 0) notFound();
   return (
-    <Shell colour={topic.colour} dark={topic.dark_colour} footer={false}>
+    <Shell>
+      <Header board={`/leaderboard/${topic.id}`} />
       <Play topic={topic} pack={pack} />
     </Shell>
   );

@@ -1,10 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Righteous } from "next/font/google";
+import { Archivo } from "next/font/google";
 import { SITE_URL } from "@/lib/local";
 import "./globals.css";
 
-const display = Righteous({ subsets: ["latin"], weight: "400", variable: "--font-display", display: "swap" });
-const body = Archivo({ subsets: ["latin"], weight: ["500", "700", "800"], variable: "--font-body", display: "swap" });
+const body = Archivo({ subsets: ["latin"], weight: ["500", "700", "800", "900"], style: ["normal", "italic"], variable: "--font-body", display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -13,11 +12,11 @@ export const metadata: Metadata = {
   openGraph: { siteName: "Data Bites", type: "website" },
 };
 
-export const viewport: Viewport = { themeColor: "#F3E6C8", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#1D4A4C", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-IN" className={`${display.variable} ${body.variable}`}>
+    <html lang="en-IN" className={body.variable}>
       <body>{children}</body>
     </html>
   );

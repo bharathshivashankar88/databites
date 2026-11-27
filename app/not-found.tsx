@@ -1,13 +1,18 @@
 import Link from "next/link";
-import { Brand, Shell } from "@/components/Shell";
+import { Header } from "@/components/Header";
+import { Shell } from "@/components/Shell";
+import { Atom, Swoosh } from "@/components/art";
 
 export default function NotFound() {
   return (
     <Shell>
-      <div className="top"><Brand /></div>
-      <h1>That bite has <span>gone</span>.</h1>
-      <p className="small">The link may be old, or the topic isn’t live yet.</p>
-      <Link className="btn" href="/">Pick a topic</Link>
+      <Header />
+      <div className="titleBlock">
+        <div style={{ flex: 1 }}><h1>Lost in space</h1><Swoosh /></div>
+        <Atom className="atom" />
+      </div>
+      <p style={{ fontSize: 17 }}>That link may be old, or the topic isn’t live yet.</p>
+      <Link className="btn mint" href="/">Pick a topic</Link>
     </Shell>
   );
 }

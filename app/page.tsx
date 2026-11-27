@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { getTopics } from "@/lib/data";
-import { Brand, Shell, TopicIcon, textOn } from "@/components/Shell";
+import { Shell } from "@/components/Shell";
+import { Header } from "@/components/Header";
 import { Ticker } from "@/components/Ticker";
+import { Atom, Swoosh, TopicArt } from "@/components/art";
 import s from "./home.module.css";
 
 export const revalidate = 300;
@@ -10,32 +12,44 @@ export default async function Home() {
   const topics = await getTopics();
   const live = topics.filter((t) => t.is_live);
   const soon = topics.filter((t) => !t.is_live);
+  const firstBoard = live[0] ? `/leaderboard/${live[0].id}` : "/leaderboard/gcc";
   return (
     <Shell>
-      <Ticker topics={topics.map((t) => ({ id: t.id, name: t.name, colour: t.colour }))} />
-      <div className="top"><Brand /><span className="small">Bengaluru beta</span></div>
-      <h1>How well do you <span>really</span> know tech Bengaluru?</h1>
-      <p className={s.lead}>Pick a bite. Five questions on real data. Win a medal, then dare a friend to beat it.</p>
-      <div className={s.bento}>
-        {live.map((t, k) => {
-          // First tile is the wide hero. If the tiles after it don't pair up, the last one goes full width too.
-          const wide = k === 0 || ((live.length - 1) % 2 === 1 && k === live.length - 1);
-          const c = t.colour ?? "#E8673A";
-          return (
-            <Link key={t.id} href={`/play/${t.id}`} className={`${s.tile} ${wide ? s.wide : ""}`}
-              style={{ ["--tc" as string]: c, ["--ton" as string]: textOn(c) }}>
-              <TopicIcon svg={t.icon} className={s.icon} />
-              <span>
-                <span className={s.t}>{t.name}</span>
-                <span className={s.s}>{t.hook}</span>
-                <span className={s.n}>5 questions</span>
-              </span>
-            </Link>
-          );
-        })}
-      </div>
-      <div className="small">Coming soon</div>
-      <div className={`chips ${s.soon}`}>{soon.map((t) => <span key={t.id}>{t.name}</span>)}</div>
+      <Header board={firstBoard} sub={<Ticker topics={topics.map((t) => ({ id: t.id, name: t.name }))} />} />
+
+      <section className={s.hero}>
+        <h1>Small bites.<br />Big brain<br />energy.</h1>
+        <Atom line="#12302F" className={s.atom} />
+        <Swoosh className={s.heroSwoosh} />
+      </section>
+
+      <section className={s.board} aria-labelledby="pick">
+        <h2 id="pick" className={s.pick}>Pick a topic</h2>
+        <div className={s.grid}>
+          {live.map((t, k) => {
+            // Checkerboard: teal, orange / orange, teal. A lone last card spans the full row.
+            const orange = k % 4 === 1 || k % 4 === 2;
+            const full = live.length % 2 === 1 && k === live.length - 1;
+            return (
+              <Link key={t.id} href={`/play/${t.id}`} className={`${s.card} ${orange ? s.orange : s.teal} ${full ? s.full : ""}`}>
+                <span className={s.title}>{t.name}</span>
+                <TopicArt id={t.id} className={s.art} />
+              </Link>
+            );
+          })}
+        </div>
+        <div className={s.soonGrid}>
+          {soon.slice(0, 2).map((t) => (
+            <div key={t.id} className={s.soon}><b>{t.name.replace(/:.*/, "")}</b><span>Coming soon</span></div>
+          ))}
+        </div>
+        {soon.length > 2 && <p className={s.more}>Also on the way: {soon.slice(2).map((t) => t.name).join(", ")}.</p>}
+      </section>
+
+      <nav className={s.foot} aria-label="More">
+        <Link href={firstBoard}>Leaderboards</Link>
+        <Link href="/privacy">Privacy &amp; data</Link>
+      </nav>
     </Shell>
   );
 }

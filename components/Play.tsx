@@ -1,9 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { browserClient, ensurePlayer, hasSupabase } from "@/lib/supabase";
-import { choicesOf, correctIndex, formatSlider, scoreAnswer, scoreClass, scoreColour } from "@/lib/scoring";
+import { choicesOf, correctIndex, formatSlider, scoreAnswer } from "@/lib/scoring";
 import type { ChallengeInfo, ChoiceOptions, Pack, PlayerAnswer, Question, RankOptions, Scored, SliderOptions, SubmitResult, Topic } from "@/lib/types";
+import { Swoosh, TopicBadgeArt } from "./art";
 import { Result } from "./Result";
 import s from "./play.module.css";
 
@@ -17,8 +17,19 @@ const buzz = (ms: number | number[]) => { try { navigator.vibrate?.(ms); } catch
 const startOf = (q?: Question) => (q?.format === "slider" ? (q.options as SliderOptions).start ?? 0 : 0);
 const pct = (o: SliderOptions, v: number) => ((v - o.min) / (o.max - o.min)) * 100;
 
+export function TopicBand({ topic }: { topic: Topic }) {
+  return (
+    <div className={s.band}>
+      <span className={s.badge}><TopicBadgeArt id={topic.id} /></span>
+      <div className={s.bandText}>
+        <h2>{topic.name}</h2>
+        <Swoosh />
+      </div>
+    </div>
+  );
+}
+
 export function Play({ topic, pack, challenge }: { topic: Topic; pack: Pack; challenge?: ChallengeInfo | null }) {
-  const router = useRouter();
   const qs = pack.questions;
   const [i, setI] = useState(0);
   const [pts, setPts] = useState<Scored[]>([]);
@@ -59,11 +70,9 @@ export function Play({ topic, pack, challenge }: { topic: Topic; pack: Pack; cha
   }
 
   function next() {
-    if (i === qs.length - 1) setView("result");
-    else {
-      setPick(null); setRank([]); setAnswered(false); setGuess(startOf(qs[i + 1]));
-      setI(i + 1);
-    }
+    if (i === qs.length - 1) { setView("result"); return; }
+    setPick(null); setRank([]); setAnswered(false); setGuess(startOf(qs[i + 1]));
+    setI(i + 1);
   }
 
   if (view === "result") {
@@ -75,23 +84,20 @@ export function Play({ topic, pack, challenge }: { topic: Topic; pack: Pack; cha
 
   return (
     <>
-      <div className="top">
-        <button className="x" aria-label="Leave quiz" onClick={() => router.push("/")}>✕</button>
-        <div className={s.pills} aria-label={`Question ${i + 1} of ${qs.length}`}>
-          {qs.map((_, k) => {
-            const p = pts[k];
-            return <i key={k} className={p ? s[scoreClass(p.p)] : k === i ? s.now : ""} />;
-          })}
-        </div>
-        <span className="small">{i + 1}/{qs.length}</span>
+      <TopicBand topic={topic} />
+
+      <div className={`paper ${s.progress}`}>
+        <span>Question {i + 1} of {qs.length}</span>
+        <span className={s.pills} aria-hidden="true">
+          {qs.map((_, k) => <i key={k} className={k < i || (k === i && answered) ? s.done : k === i ? s.now : ""} />)}
+        </span>
       </div>
 
       {challenge && i === 0 && !answered && (
         <div className={s.banner}><b>{challenge.sender_name}</b> scored <b>{challenge.sender_score}/100</b> on these exact five questions. Your turn.</div>
       )}
 
-      <div className={s.qcard}>
-        <span className={s.qk}>{topic.name} · Q{i + 1}</span>
+      <div className={`${s.qcard} ${answered ? s.qsmall : ""} ${answered && q.format === "slider" ? s.qover : ""}`}>
         <h2>{q.question_text}</h2>
         {q.format === "code" && (
           <>
@@ -101,78 +107,85 @@ export function Play({ topic, pack, challenge }: { topic: Topic; pack: Pack; cha
         )}
       </div>
 
-      <div className={s.answer}>
-        {q.format === "slider" ? (
-          <SliderAnswer q={q} guess={guess} setGuess={setGuess} done={answered} last={last} />
-        ) : q.format === "rank" ? (
-          <RankAnswer q={q} rank={rank} setRank={setRank} done={answered} />
-        ) : (
-          <ChoiceAnswer q={q} pick={pick} setPick={setPick} done={answered} />
-        )}
-      </div>
+      {!(answered && q.format === "slider") && (
+        <div className={`paper ${s.panel}`}>
+          {q.format === "slider" ? (
+            <SliderInput q={q} guess={guess} setGuess={setGuess} />
+          ) : q.format === "rank" ? (
+            <RankAnswer q={q} rank={rank} setRank={setRank} done={answered} />
+          ) : (
+            <ChoiceAnswer q={q} pick={pick} setPick={setPick} done={answered} />
+          )}
+          {!answered && <button className="btn" onClick={lock} aria-disabled={!ready} disabled={!ready}>Lock it in</button>}
+        </div>
+      )}
 
-      {answered ? (
-        <>
-          <div className={s.sheet} role="status">
-            <div className={s.hd} style={{ background: scoreColour(last.p) }}>
-              <span className={s.vd}>{last.label}</span>
-              <span className={s.sc}>{last.p}<small> / 100</small></span>
-            </div>
-            <div className={s.meterWrap} style={{ background: scoreColour(last.p) }}>
-              <div className={s.meter}><i style={{ width: `${last.p}%` }} /></div>
-            </div>
-            <div className={s.bd}>
-              <div>{q.explanation}</div>
-              {q.source && (
-                <div className="small">
-                  Source: {q.source.url ? <a href={q.source.url} target="_blank" rel="noopener noreferrer">{q.source.source_name}</a> : q.source.source_name}
-                </div>
-              )}
-            </div>
+      {answered && last && (
+        <div className={`paper ${s.sheet} ${q.format === "slider" ? s.overlap : ""}`} role="status">
+          <span className={s.handle} aria-hidden="true" />
+          <div className={s.verdict}>
+            <span className={s.vd}>{last.label}</span>
+            <span className={s.sc}>{last.p}/100</span>
           </div>
-          <button className="btn" onClick={next} autoFocus>{i === qs.length - 1 ? "See my medal" : "Next question"}</button>
-        </>
-      ) : (
-        <button className="btn" onClick={lock} aria-disabled={!ready} disabled={!ready}>Lock it in</button>
+          <div className={s.meter}><i style={{ width: `${last.p}%` }} /></div>
+          {q.format === "slider" && <SliderReveal q={q} guess={guess} />}
+          <p className={s.why}>{q.explanation}</p>
+          {q.source && (
+            <p className={s.src}>
+              Source · {q.source.url ? <a href={q.source.url} target="_blank" rel="noopener noreferrer">{q.source.source_name} ↗</a> : q.source.source_name}
+            </p>
+          )}
+          <button className="btn" onClick={next} autoFocus>{i === qs.length - 1 ? "See my score →" : "Next bite →"}</button>
+        </div>
       )}
     </>
   );
 }
 
-function SliderAnswer({ q, guess, setGuess, done, last }: { q: Question; guess: number; setGuess: (n: number) => void; done: boolean; last?: Scored }) {
+function SliderInput({ q, guess, setGuess }: { q: Question; guess: number; setGuess: (n: number) => void }) {
   const o = q.options as SliderOptions;
   const fmt = (v: number) => formatSlider(o, v);
-  if (done && last) {
-    const truth = Number(q.answer.value);
-    const g = pct(o, guess), a = pct(o, truth), lo = Math.min(g, a), hi = Math.max(g, a);
-    const clampLabel = (x: number) => Math.min(82, Math.max(18, x));
-    // When the two dots nearly overlap, lift the answer and drop your guess so both stay visible.
-    const close = Math.abs(g - a) < 6;
-    return (
-      <div className={s.track} aria-label={`You guessed ${fmt(guess)}. The answer is ${fmt(truth)}.`} role="img">
-        <div className={s.ln} />
-        <div className={s.gap} style={{ left: `${lo}%`, width: `${hi - lo}%`, background: scoreColour(last.p) }} />
-        <div className={s.dot} style={{ left: `${g}%`, background: "var(--card)", top: close ? 44 : undefined }} />
-        <div className={s.dot} style={{ left: `${a}%`, background: "var(--tc)", top: close ? 18 : undefined }} />
-        <div className={s.lb} style={{ top: close ? -6 : 0, left: `${clampLabel(a)}%` }}>Answer {fmt(truth)}</div>
-        <div className={s.lb} style={{ top: close ? 70 : 62, left: `${clampLabel(g)}%`, color: "var(--mute)" }}>You {fmt(guess)}</div>
-      </div>
-    );
-  }
   const p = pct(o, guess);
   return (
     <>
-      <div className={s.sl}>
-        <div className={s.bubble} style={{ left: `calc(${p}% + ${(0.5 - p / 100) * 40}px)` }}>{fmt(guess)}</div>
-        <input
-          className={s.range} type="range" aria-label="Your guess" aria-valuetext={fmt(guess)}
-          min={o.min} max={o.max} step={o.step} value={guess}
-          style={{ ["--p" as string]: `${p}%` }}
-          onChange={(e) => setGuess(+e.target.value)}
-        />
-      </div>
-      <div className={s.ends}><span>{fmt(o.min)}</span><span>Drag to guess</span><span>{fmt(o.max)}</span></div>
+      <output className={s.value} aria-live="polite">{fmt(guess)}</output>
+      <input
+        className={s.range} type="range" aria-label="Your guess" aria-valuetext={fmt(guess)}
+        min={o.min} max={o.max} step={o.step} value={guess}
+        style={{ ["--p" as string]: `${p}%` }}
+        onChange={(e) => setGuess(+e.target.value)}
+      />
+      <div className={s.ends}><span>{fmt(o.min)}</span><span>{fmt(o.max)}</span></div>
     </>
+  );
+}
+
+function SliderReveal({ q, guess }: { q: Question; guess: number }) {
+  const o = q.options as SliderOptions;
+  const fmt = (v: number) => formatSlider(o, v);
+  const truth = Number(q.answer.value);
+  const g = pct(o, guess), a = pct(o, truth), lo = Math.min(g, a), hi = Math.max(g, a);
+  // When the two dots nearly overlap, lift your guess and drop the answer so both stay visible.
+  const close = Math.abs(g - a) < 6;
+  const boxes = [
+    { key: "g", label: "Your guess", v: guess, at: g, cls: s.youBox },
+    { key: "a", label: "Answer", v: truth, at: a, cls: s.ansBox },
+  ].sort((x, y) => x.at - y.at);
+  return (
+    <div role="img" aria-label={`You guessed ${fmt(guess)}. The answer is ${fmt(truth)}.`}>
+      <div className={s.track}>
+        <div className={s.ln} />
+        <div className={s.gap} style={{ left: `${lo}%`, width: `${hi - lo}%` }} />
+        <div className={`${s.dot} ${s.youDot}`} style={{ left: `${g}%`, marginTop: close ? -10 : 0 }} />
+        <div className={`${s.dot} ${s.ansDot}`} style={{ left: `${a}%`, marginTop: close ? 10 : 0 }} />
+      </div>
+      <div className={s.ends}><span>{fmt(o.min)}</span><span>{fmt(o.max)}</span></div>
+      <div className={s.boxes}>
+        {boxes.map((b) => (
+          <div key={b.key} className={`${s.box} ${b.cls}`}><span>{b.label}</span><b>{fmt(b.v)}</b></div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -182,12 +195,14 @@ function ChoiceAnswer({ q, pick, setPick, done }: { q: Question; pick: number | 
   return (
     <div className={`${s.opts} ${opts.length === 2 ? s.two : ""}`}>
       {opts.map((o, k) => {
-        const cls = done ? (k === right ? s.right : k === pick ? s.wrong : "") : k === pick ? s.sel : "";
+        const cls = done ? (k === right ? s.right : k === pick ? s.wrong : s.faded) : k === pick ? s.sel : "";
         return (
           <button key={k} className={`${s.opt} ${cls}`} disabled={done} aria-pressed={k === pick}
             onClick={() => { setPick(k); buzz(10); }}>
             {opts.length > 2 && <span className={s.n}>{"ABCD"[k]}</span>}
-            {o}
+            <span>{o}</span>
+            {done && k === right && <span className={s.mark} aria-label="correct">✓</span>}
+            {done && k === pick && k !== right && <span className={s.mark} aria-label="your pick">✗</span>}
           </button>
         );
       })}
@@ -200,7 +215,7 @@ function RankAnswer({ q, rank, setRank, done }: { q: Question; rank: string[]; s
   const order = q.answer.order ?? [];
   return (
     <>
-      <p className="small">Tap them in order, highest first. Tap again to undo.</p>
+      <p className={s.hint}>Tap them in order, highest first. Tap again to undo.</p>
       <div className={s.opts}>
         {items.map((it) => {
           const pos = rank.indexOf(it);
@@ -209,8 +224,8 @@ function RankAnswer({ q, rank, setRank, done }: { q: Question; rank: string[]; s
             <button key={it} className={`${s.opt} ${cls}`} disabled={done} aria-pressed={pos > -1}
               onClick={() => { setRank(pos > -1 ? rank.filter((x) => x !== it) : [...rank, it]); buzz(10); }}>
               <span className={s.n}>{pos > -1 ? pos + 1 : ""}</span>
-              {it}
-              {done && <span className={`small ${s.actual}`}>actual #{order.indexOf(it) + 1}</span>}
+              <span>{it}</span>
+              {done && <span className={s.actual}>actual #{order.indexOf(it) + 1}</span>}
             </button>
           );
         })}

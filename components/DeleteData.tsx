@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { store } from "@/lib/local";
 import { browserClient } from "@/lib/supabase";
+import { TrashIcon } from "./art";
 
 export function DeleteData() {
   const [state, setState] = useState<"idle" | "confirm" | "working" | "done" | "error">("idle");
@@ -31,16 +32,16 @@ export function DeleteData() {
   if (state === "confirm" || state === "working")
     return (
       <div className="row">
-        <button className="btn" style={{ background: "var(--bad)", color: "var(--ink)" }} onClick={run} disabled={state === "working"}>
+        <button className="btn" style={{ background: "var(--orange)", color: "var(--ink)", fontStyle: "normal", fontSize: 18 }} onClick={run} disabled={state === "working"}>
           {state === "working" ? "Deleting…" : "Yes, delete everything"}
         </button>
-        <button className="btn ghost" onClick={() => setState("idle")}>Keep it</button>
+        <button className="btn outline" onClick={() => setState("idle")}>Keep it</button>
       </div>
     );
   return (
     <>
-      <button className="btn ghost" onClick={() => setState("confirm")}>Delete my data</button>
-      {state === "error" && <p className="small" role="alert">Couldn’t delete: {msg}. Please try again.</p>}
+      <button className="btn danger" onClick={() => setState("confirm")}><TrashIcon width={26} height={26} /> Delete my data</button>
+      {state === "error" && <p role="alert" style={{ color: "var(--orange-d)", fontWeight: 700 }}>Couldn’t delete: {msg}. Please try again.</p>}
     </>
   );
 }

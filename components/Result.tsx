@@ -3,16 +3,15 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CITIES } from "@/lib/content";
 import { SITE_URL, store } from "@/lib/local";
-import { TIERS, scoreColour, scoreEmoji, tierOf, totalScore } from "@/lib/scoring";
+import { TIERS, scoreEmoji, tierOf, totalScore } from "@/lib/scoring";
 import { browserClient } from "@/lib/supabase";
 import type { ChallengeInfo, Pack, Scored, Topic } from "@/lib/types";
-import { Medal } from "./Medal";
+import { Atom, Gauge, LinkIcon, Rocket, Swoosh, TopicArt, WhatsAppIcon } from "./art";
 import type { SubmitState } from "./Play";
 import s from "./result.module.css";
 
 type Standing = { rank: number | null; players: number; city: string | null; city_rank: number | null; percentile: number | null };
 
-const R = 80, C = 2 * Math.PI * R, ARC = C * 0.75;
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function Result({ topic, pack, pts, submit, challenge }: { topic: Topic; pack: Pack; pts: Scored[]; submit: SubmitState; challenge: ChallengeInfo | null }) {
@@ -20,10 +19,9 @@ export function Result({ topic, pack, pts, submit, challenge }: { topic: Topic; 
   const local = totalScore(scores);
   const result = submit.status === "done" ? submit.result : null;
   const total = result?.score ?? local;
-  const ti = tierOf(total), tr = TIERS[ti], nx = TIERS[ti + 1];
-  const perfect = scores.filter((p) => p >= 95).length;
-  const best = scores.reduce((acc, p) => { const run = p >= 90 ? acc.run + 1 : 0; return { run, best: Math.max(acc.best, run) }; }, { run: 0, best: 0 }).best;
+  const ti = tierOf(total), tr = TIERS[ti];
 
+  const [view, setView] = useState<"result" | "challenge">("result");
   const [name, setName] = useState("");
   const [city, setCity] = useState("");
   const [challengeId, setChallengeId] = useState<string | null>(null);
@@ -31,30 +29,26 @@ export function Result({ topic, pack, pts, submit, challenge }: { topic: Topic; 
   const [prevRank, setPrevRank] = useState<number | null>(null);
   const [copyMsg, setCopyMsg] = useState("");
   const [shown, setShown] = useState(0);
-  const arcRef = useRef<SVGCircleElement>(null);
 
   useEffect(() => { setName(store.get("db_name") ?? ""); setCity(store.get("db_city") ?? ""); }, []);
+  useEffect(() => { window.scrollTo(0, 0); }, [view]);
 
-  // Dial sweep, count-up, confetti scaled to the medal.
+  // Needle sweep and count-up.
   useEffect(() => {
-    if (reducedMotion()) { setShown(total); if (arcRef.current) arcRef.current.style.strokeDasharray = `${(ARC * total) / 100} ${C}`; return; }
-    const raf = requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (arcRef.current) arcRef.current.style.strokeDasharray = `${(ARC * total) / 100} ${C}`;
-    }));
+    if (reducedMotion()) { setShown(total); return; }
     const t0 = performance.now();
     let live = true;
     const step = (n: number) => { const k = Math.min(1, (n - t0) / 1300); setShown(Math.round(total * (1 - Math.pow(1 - k, 3)))); if (k < 1 && live) requestAnimationFrame(step); };
     requestAnimationFrame(step);
     try { navigator.vibrate?.([30, 60, 30]); } catch { /* ignore */ }
-    return () => { live = false; cancelAnimationFrame(raf); };
+    return () => { live = false; };
   }, [total]);
 
-  // Once the server has scored the round: standing, rank arrows, challenge link.
+  // Once the server has scored the round: standing and the challenge link.
   useEffect(() => {
     if (!result) return;
     setStanding({ rank: result.rank_today, players: result.players_today, city: result.city, city_rank: result.city_rank_today, percentile: result.percentile });
-    const sb = browserClient();
-    sb?.rpc("create_challenge", { p_attempt_id: result.attempt_id, p_name: store.get("db_name") || null })
+    browserClient()?.rpc("create_challenge", { p_attempt_id: result.attempt_id, p_name: store.get("db_name") || null })
       .then(({ data }) => data && setChallengeId(data as string));
   }, [result]);
 
@@ -91,13 +85,14 @@ export function Result({ topic, pack, pts, submit, challenge }: { topic: Topic; 
     return () => clearTimeout(t);
   }, [name, city, result, topic.id]);
 
+  // Confetti, scaled to the medal.
   useEffect(() => {
     if (reducedMotion()) return;
     const box = document.createElement("div");
     box.className = s.confetti;
     box.setAttribute("aria-hidden", "true");
-    const cs = ["#1E4A4F", "#E8673A", "#E9B44C", "#9CC3AE", "#FBF3E0"];
-    const n = [25, 50, 90, 140][ti];
+    const cs = ["#E8673A", "#9FD8B2", "#F3E6C8", "#E9B44C"];
+    const n = [20, 45, 80, 130][ti];
     const t = setTimeout(() => {
       box.innerHTML = Array.from({ length: n }, () =>
         `<i style="left:${Math.random() * 100}%;background:${cs[Math.floor(Math.random() * cs.length)]};animation-delay:${(Math.random() * 0.6).toFixed(2)}s;animation-duration:${(1.4 + Math.random()).toFixed(2)}s"></i>`).join("");
@@ -109,8 +104,8 @@ export function Result({ topic, pack, pts, submit, challenge }: { topic: Topic; 
 
   const link = challengeId ? `${SITE_URL}/c/${challengeId}` : `${SITE_URL}/play/${topic.id}`;
   const shareText = useMemo(
-    () => `Data Bites · ${topic.name}\n${scores.map(scoreEmoji).join("")} ${total}/100 · ${tr.name}\nCan you beat ${name || "me"}? ${link}`,
-    [topic.name, scores, total, tr.name, name, link],
+    () => `Data Bites · ${topic.name}\n${scores.map(scoreEmoji).join("")} ${total}/100 · ${tr.note}\nCan you beat ${name.trim() || "me"}? Same five questions: ${link}`,
+    [topic.name, scores, total, tr.note, name, link],
   );
 
   async function copy() {
@@ -121,101 +116,99 @@ export function Result({ topic, pack, pts, submit, challenge }: { topic: Topic; 
   const move = prevRank && shownRank ? prevRank - shownRank : 0;
   const where = standing?.city && standing.city_rank ? `in ${standing.city} today` : "today";
 
+  if (view === "challenge") {
+    return (
+      <>
+        <div className="titleBlock">
+          <div><h1>Challenge<br />a friend</h1><Swoosh /></div>
+          <Atom className="atom" />
+        </div>
+        <label className="f">
+          <span className="sr">Nickname</span>
+          <input type="text" maxLength={24} value={name} placeholder="Nickname (optional)" aria-label="Nickname (optional)"
+            onChange={(e) => setName(e.target.value.replace(/\s+/g, " ").trimStart())} />
+        </label>
+        <select value={city} onChange={(e) => setCity(e.target.value)} aria-label="City for city rankings (optional)">
+          <option value="">City (optional)</option>
+          {CITIES.map((c) => <option key={c}>{c}</option>)}
+        </select>
+
+        <div className={s.card}>
+          <TopicArt id={topic.id} className={s.cardArt} />
+          <span className={s.cardTitle}>{topic.name}</span>
+        </div>
+        <div className={s.bigScore}>{total}<small>/100</small></div>
+        <div className={`paper ${s.ticks}`}>
+          <div className={s.tickRow}>
+            {scores.map((p, k) => (
+              <span key={k} className={`${s.tick} ${p >= 90 ? s.tGood : p >= 50 ? s.tMid : s.tBad}`} aria-label={`Question ${k + 1}: ${p}`}>
+                {p >= 90 ? "✓" : p >= 50 ? "~" : "✗"}
+              </span>
+            ))}
+          </div>
+          <span>Same five questions{name.trim() ? `. Can you beat ${name.trim()}?` : ""}</span>
+        </div>
+        <a className="btn mint spread" href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer">
+          <WhatsAppIcon width={30} height={30} /> Share on WhatsApp <span className="chev">›</span>
+        </a>
+        <button className="btn cream spread" onClick={copy}><LinkIcon width={28} height={28} /> Copy link <span className="chev">›</span></button>
+        <p className="small" role="status">{copyMsg}</p>
+        <button className="btn outline" onClick={() => setView("result")}>← Back to my score</button>
+      </>
+    );
+  }
+
   return (
     <>
-      <div className="top">
-        <Link className="x" href="/" aria-label="Back to topics">←</Link>
-        <span className="small">{topic.name}</span>
-        <span style={{ width: 40 }} />
-      </div>
-
       {result?.challenge && (
-        <div className={s.vs} style={{ background: result.challenge.winner === "receiver" ? "var(--good)" : result.challenge.winner === "draw" ? "var(--mid)" : "var(--bad)" }}>
+        <div className={s.vs}>
           {result.challenge.winner === "receiver" ? `You beat ${result.challenge.sender_name}! ${total} vs ${result.challenge.sender_score}`
             : result.challenge.winner === "draw" ? `Dead heat with ${result.challenge.sender_name}: ${total} each`
             : `${result.challenge.sender_name} wins this one, ${result.challenge.sender_score} vs ${total}`}
         </div>
       )}
 
-      <div className={s.rb}>
-        <div className={`${s.b} ${s.full} ${s.hero}`}>
-          <div className={s.dwrap}>
-            <svg className={s.dial} viewBox="0 0 200 200" aria-hidden="true">
-              <circle cx="100" cy="100" r={R} fill="none" stroke="currentColor" strokeOpacity=".18" strokeWidth="16" strokeLinecap="round" strokeDasharray={`${ARC} ${C}`} transform="rotate(135 100 100)" />
-              <circle ref={arcRef} cx="100" cy="100" r={R} fill="none" stroke="currentColor" strokeWidth="16" strokeLinecap="round" strokeDasharray={`0 ${C}`} transform="rotate(135 100 100)" style={{ transition: "stroke-dasharray 1.3s cubic-bezier(.2,.8,.2,1)" }} />
-            </svg>
-            <div className={s.dn}><b aria-label={`${total} out of 100`}>{shown}</b><span>out of 100</span></div>
-          </div>
-          <div className={s.tier}>{tr.name}</div>
+      <div className={s.hero}>
+        <h1 className={s.tier}>{tr.note}</h1>
+        <Rocket className={s.rocket} />
+        <div className={s.gaugeWrap}>
+          <Gauge value={shown} className={s.gauge} />
+          <div className={s.gaugeNum} aria-label={`${total} out of 100`}>{shown}<small>/100</small></div>
         </div>
-
-        <div className={`${s.b} ${s.center} ${s.medal}`}><Medal tier={ti} id="a" /><span className="k">{tr.note.toUpperCase()} MEDAL</span></div>
-        <div className={s.b}><span className="k">NEXT MEDAL</span><span className="big">{nx ? nx.min - total : 0}</span><span className="small">{nx ? `points to ${nx.name}` : "You’re at the top"}</span></div>
-
-        <div className={`${s.b} ${s.full} ${s.standing}`} aria-live="polite">
-          <span className="k">LIVE RANK</span>
-          {submit.status === "saving" || (submit.status === "done" && !standing) ? (
-            <><div className={s.skel} /><span className="small">Checking where you stand…</span></>
-          ) : submit.status === "offline" ? (
-            <span className="small">Live rankings switch on when the game is connected to its database.</span>
-          ) : submit.status === "error" ? (
-            <span className="small">We couldn’t save this round ({submit.message}). Your score above still stands.</span>
-          ) : standing && shownRank ? (
-            <>
-              <span className={s.rank}>
-                #{shownRank} {where}
-                {move > 0 && <span className={s.up}>▲{move}</span>}
-                {move < 0 && <span className={s.down}>▼{-move}</span>}
-              </span>
-              {!result?.is_first && <span className="small">Practice round: only your first try at this pack counts for the rankings.</span>}
-              {standing.percentile != null ? (
-                <>
-                  <span className="small">You beat <b style={{ color: "var(--ink)", fontWeight: 800 }}>{standing.percentile}%</b> of players on {topic.name}.</span>
-                  <div className={s.pctBar}><i style={{ width: `${standing.percentile}%` }} /></div>
-                </>
-              ) : <span className="small">You’re the first to play this topic. Share it and see who beats you.</span>}
-            </>
-          ) : <span className="small">Your ranking will show once your first round is saved.</span>}
-        </div>
-
-        <div className={`${s.b} ${s.full}`}>
-          <span className="k">WHERE YOU STAND</span>
-          <div className={s.ladder}>{TIERS.map((x, k) => <i key={x.name} className={`${k <= ti ? s.on : ""} ${k === ti ? s.me : ""}`} style={{ height: 34 + k * 19 }}>{k === ti ? "YOU" : ""}</i>)}</div>
-          <div className={s.lnames}>{TIERS.map((x) => <span key={x.name}>{x.name}<br />{x.min}+</span>)}</div>
-        </div>
-
-        <div className={`${s.b} ${s.full}`}>
-          <span className="k">QUESTION BY QUESTION · OUT OF 100</span>
-          <div className={s.qs}>{scores.map((p, k) => <div key={k} style={{ background: scoreColour(p) }}><small>Q{k + 1}</small>{p}</div>)}</div>
-        </div>
-        <div className={s.b}><span className="k">PERFECT ANSWERS</span><span className="big">{perfect}</span></div>
-        <div className={s.b}><span className="k">BEST STREAK</span><span className="big">{best}</span></div>
       </div>
 
-      <h2>Your challenge card</h2>
-      <div className={s.poster}>
-        <span className={s.posterK}>DATA BITES · {topic.name.toUpperCase()}</span>
-        <div className={s.grid5}>{scores.map((p, k) => <i key={k} style={{ background: scoreColour(p) }} />)}</div>
-        <div className={s.posterRow}><div className={s.ps}>{total}<small>/100</small></div><div><Medal tier={ti} id="b" /></div></div>
-        <div className={s.pc}>Can you beat {name || "me"}?</div>
+      <div className={s.rankPill} aria-live="polite">
+        {submit.status === "saving" || (submit.status === "done" && !standing) ? <span className={s.skel}>Checking where you stand…</span>
+          : submit.status === "offline" ? <span className={s.note}>Live rank switches on when the game is connected</span>
+          : submit.status === "error" ? <span className={s.note}>Couldn’t save this round. Your score still stands.</span>
+          : shownRank ? (
+            <span>#{shownRank} {where}
+              {move > 0 && <span className={s.up}> ▲{move}</span>}
+              {move < 0 && <span className={s.down}> ▼{-move}</span>}
+            </span>
+          ) : <span className={s.note}>Your rank shows after your first round</span>}
       </div>
-      <label className="f">Your name on the card
-        <input type="text" maxLength={24} value={name} placeholder="e.g. Bharath" onChange={(e) => setName(e.target.value.replace(/\s+/g, " ").trimStart())} />
-      </label>
-      <label className="f">Your city, for city rankings (optional)
-        <select value={city} onChange={(e) => setCity(e.target.value)}>
-          <option value="">Prefer not to say</option>
-          {CITIES.map((c) => <option key={c}>{c}</option>)}
-        </select>
-      </label>
-      <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer">Challenge a friend on WhatsApp</a>
+      {standing && (
+        <p className={s.beat}>
+          {!result?.is_first ? "Practice round: only your first try counts. " : ""}
+          {standing.percentile != null ? <>You beat {standing.percentile}% of players</> : <>You’re the first to play this topic</>}
+        </p>
+      )}
+
+      <div className={`paper ${s.qs}`}>
+        {scores.map((p, k) => (
+          <div key={k} className={p >= 90 ? s.qHot : s.qCool}><small>Q{k + 1}</small>{p}</div>
+        ))}
+      </div>
+
+      <button className="btn mint spread" onClick={() => setView("challenge")}>Challenge a friend <span className="chev">›</span></button>
+      {/* A full page load so the round starts fresh. */}
+      <a className="btn cream spread" href={`/play/${topic.id}`}>Play again <span className="chev">›</span></a>
       <div className="row">
-        <button className="btn ghost" onClick={copy}>Copy</button>
-        <Link className="btn ghost" href={`/leaderboard/${topic.id}`}>Leaderboard</Link>
+        <Link className={s.textLink} href={`/leaderboard/${topic.id}`}>See the leaderboard</Link>
+        <Link className={s.textLink} href="/">Pick another topic</Link>
       </div>
-      <Link className="btn ghost" href="/">New topic</Link>
-      <p className="small" role="status">{copyMsg}</p>
-      <p className="small">Your friend gets these exact {pack.questions.length} questions.</p>
+      <p className={s.foot}>Your friend gets these exact {pack.questions.length} questions.</p>
     </>
   );
 }

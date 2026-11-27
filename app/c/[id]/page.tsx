@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getChallenge, getPackById, getTopic } from "@/lib/data";
 import { Play } from "@/components/Play";
 import { Shell } from "@/components/Shell";
+import { Header } from "@/components/Header";
 
 // Challenge links always open the exact pack the sender played.
 export const dynamic = "force-dynamic";
@@ -25,7 +26,8 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
   const d = await load((await params).id);
   if (!d) notFound();
   return (
-    <Shell colour={d.topic.colour} dark={d.topic.dark_colour} footer={false}>
+    <Shell>
+      <Header board={`/leaderboard/${d.topic.id}`} />
       <Play topic={d.topic} pack={d.pack} challenge={d.ch} />
     </Shell>
   );

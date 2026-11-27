@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTopics } from "@/lib/data";
 import { Leaderboard } from "@/components/Leaderboard";
-import { Brand, Shell } from "@/components/Shell";
+import { Header } from "@/components/Header";
+import { Shell } from "@/components/Shell";
+import { Atom, Swoosh } from "@/components/art";
 
 export const revalidate = 300;
 
@@ -19,13 +20,13 @@ export default async function BoardPage({ params }: { params: Promise<{ topic: s
   const topic = topics.find((t) => t.id === id);
   if (!topic) notFound();
   return (
-    <Shell colour={topic.colour} dark={topic.dark_colour}>
-      <div className="top"><Brand /><span className="small">Live leaderboard</span></div>
-      <h2>{topic.name}</h2>
-      <nav className="chips" aria-label="Topics">
-        {topics.map((t) => <Link key={t.id} href={`/leaderboard/${t.id}`} className="chip" aria-current={t.id === id}>{t.name}</Link>)}
-      </nav>
-      <Leaderboard topicId={topic.id} topicName={topic.name} />
+    <Shell>
+      <Header board={`/leaderboard/${id}`} />
+      <div className="titleBlock">
+        <div style={{ flex: 1 }}><h1>Leaderboard</h1><Swoosh /></div>
+        <Atom className="atom" />
+      </div>
+      <Leaderboard topicId={topic.id} topicName={topic.name} topics={topics.map((t) => ({ id: t.id, name: t.name }))} />
     </Shell>
   );
 }

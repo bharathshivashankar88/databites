@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { GlobeIcon } from "./art";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { store } from "@/lib/local";
 import { browserClient, currentPlayerId } from "@/lib/supabase";
@@ -9,10 +11,11 @@ type Row = { rank: number; row_key: string; nickname: string; city: string | nul
 type Win = "today" | "week" | "all";
 const TABS: [Win, string][] = [["today", "Today"], ["week", "This week"], ["all", "All time"]];
 
-export function Leaderboard({ topicId, topicName }: { topicId: string; topicName: string }) {
+export function Leaderboard({ topicId, topicName, topics }: { topicId: string; topicName: string; topics: { id: string; name: string }[] }) {
+  const router = useRouter();
   const [win, setWin] = useState<Win>("today");
   const [rows, setRows] = useState<Row[] | null>(null);
-  const [mine, setMine] = useState<{ rank: number | null; players: number } | null>(null);
+  const [mine, setMine] = useState<{ rank: number | null; players: number; score: number | null; city: string | null } | null>(null);
   const [flash, setFlash] = useState<Set<string>>(new Set());
   const sb = browserClient();
 
@@ -77,43 +80,64 @@ export function Leaderboard({ topicId, topicName }: { topicId: string; topicName
   }, [mine?.rank, key]);
   const move = prev && mine?.rank ? prev - mine.rank : 0;
 
+  const meShown = rows?.some((r) => r.is_me);
   return (
     <>
+      <label className={s.picker}>
+        <GlobeIcon width={26} height={26} />
+        <span className="sr">Topic</span>
+        <select value={topicId} onChange={(e) => router.push(`/leaderboard/${e.target.value}`)}>
+          {topics.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+        </select>
+      </label>
+
       <div className={s.tabs} role="tablist" aria-label="Time window">
         {TABS.map(([w, label]) => (
           <button key={w} role="tab" aria-selected={win === w} className={s.tab} onClick={() => setWin(w)}>{label}</button>
         ))}
       </div>
 
-      {mine?.rank && (
-        <div className={s.mine}>
-          <span>You’re <b>#{mine.rank}</b> of {mine.players}{" "}
-            {move > 0 && <span className={s.up}>▲{move}</span>}{move < 0 && <span className={s.down}>▼{-move}</span>}
-          </span>
-          <Link href={`/play/${topicId}`}>Play again</Link>
-        </div>
-      )}
+      <div className={`paper ${s.table}`}>
+        <div className={`${s.row} ${s.head}`} aria-hidden="true"><span>Rank</span><span>Player</span><span>Score</span></div>
+        {rows === null ? (
+          <p className={s.empty}>Loading…</p>
+        ) : rows.length === 0 ? (
+          <div className={s.empty}>
+            {sb ? <>Nobody has played {topicName} {win === "today" ? "today" : win === "week" ? "this week" : "yet"}. Grab the top spot.</>
+                : <>Leaderboards switch on when the game is connected to its database.</>}
+            <Link className="btn" href={`/play/${topicId}`}>Play {topicName}</Link>
+          </div>
+        ) : (
+          <ol className={s.list} ref={listRef} aria-live="polite">
+            {rows.map((r) => (
+              <li key={r.row_key} data-key={r.row_key} className={`${s.row} ${r.is_me ? s.me : ""} ${flash.has(r.row_key) ? s.flash : ""}`}>
+                <span className={s.pos}>#{r.rank}</span>
+                <span className={s.who}>{r.is_me ? <b>You{r.city ? ` · ${r.city}` : ""}</b> : <>{r.nickname}{r.city && <small> · {r.city}</small>}</>}</span>
+                <span className={s.score}>{r.score}</span>
+              </li>
+            ))}
+            {!meShown && mine?.rank && (
+              <>
+                <li className={`${s.row} ${s.gapRow}`} aria-hidden="true"><span>…</span><span>…</span><span>…</span></li>
+                <li className={`${s.row} ${s.me}`}>
+                  <span className={s.pos}>#{mine.rank}</span>
+                  <span className={s.who}><b>You{mine.city ? ` · ${mine.city}` : ""}</b></span>
+                  <span className={s.score}>{mine.score ?? ""}</span>
+                </li>
+              </>
+            )}
+          </ol>
+        )}
+      </div>
 
-      {rows === null ? (
-        <p className="small">Loading…</p>
-      ) : rows.length === 0 ? (
-        <div className={s.empty}>
-          {sb ? <>Nobody has played {topicName} {win === "today" ? "today" : win === "week" ? "this week" : "yet"}. Grab the top spot.</>
-              : <>Leaderboards switch on when the game is connected to its database.</>}
-          <Link className="btn" href={`/play/${topicId}`}>Play {topicName}</Link>
-        </div>
-      ) : (
-        <ol className={s.list} ref={listRef} aria-live="polite">
-          {rows.map((r) => (
-            <li key={r.row_key} data-key={r.row_key} className={`${s.row} ${r.is_me ? s.me : ""} ${r.rank <= 3 ? s.top3 : ""} ${flash.has(r.row_key) ? s.flash : ""}`}>
-              <span className={s.pos}>#{r.rank}</span>
-              <span className={s.who}><b>{r.is_me ? `${r.nickname} (you)` : r.nickname}</b>{r.city && <span>{r.city}</span>}</span>
-              <span className={s.score}>{r.score}</span>
-            </li>
-          ))}
-        </ol>
+      {mine?.rank && (
+        <p className={s.mine}>
+          You’re #{mine.rank} of {mine.players}
+          {move > 0 && <span className={s.up}> ▲{move}</span>}{move < 0 && <span className={s.down}> ▼{-move}</span>}
+          {" · "}<Link href={`/play/${topicId}`}>Play again</Link>
+        </p>
       )}
-      <p className="small">Only each player’s first try at a pack counts. Days run on India time.</p>
+      <p className={s.note}>Only each player’s first try at a pack counts. Days run on India time.</p>
     </>
   );
 }
