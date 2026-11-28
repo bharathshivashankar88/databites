@@ -127,6 +127,8 @@
   .vd { font-size: clamp(26px, 7.4vw, 32px); }
   .sc { font-size: 20px; flex: none; }
   .qhideM { display: none; }
+  .opts:not(.two) .opt.faded { display: none; }
+  .qsmall h2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .opt:disabled { min-height: 40px; padding-top: 5px; padding-bottom: 5px; }
   .two .opt:disabled { min-height: 52px; }
   .meter { height: 14px; border-width: 2.5px; }
@@ -145,3 +147,12 @@
   .qcard { padding: 14px; }
   .value { font-size: 40px; }
 }
+
+/* category and difficulty line on each question */
+.kick { display: flex; align-items: center; gap: 6px; font: 800 15px var(--body); letter-spacing: .4px; text-transform: uppercase; color: var(--mint); margin-bottom: -4px; }
+.kick b { font-weight: 900; padding: 1px 8px; border-radius: 999px; border: 2px solid currentColor; }
+.kick b[data-band="1"] { color: var(--mint); }
+.kick b[data-band="2"] { color: var(--mustard); }
+.kick b[data-band="3"] { color: #FF9C7A; }
+.qsmall .kick { display: none; }
+.report { all: unset; cursor: pointer; text-decoration: underline; font-weight: 700; color: var(--ink); }

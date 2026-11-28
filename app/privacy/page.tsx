@@ -32,7 +32,7 @@ export default function Privacy() {
         </section>
         <section>
           <h2 className={s.h}>Who sees what</h2>
-          <p>Leaderboards and the “just played” strip show your nickname (or “Anonymous”), your city if you picked one, and your score. Nothing else.</p>
+          <p>Leaderboards and the “just played” strip show your nickname (or “Anonymous”), your city if you picked one, your score and your streak. If you join a squad, its members see your nickname and today’s score. Nothing else.</p>
         </section>
         <section>
           <h2 className={s.h}>Where it lives</h2>

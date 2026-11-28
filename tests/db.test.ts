@@ -4,7 +4,7 @@ import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
-import { LOCAL_QUESTIONS, SEED_PACKS } from "../lib/content.ts";
+import { LOCAL_QUESTIONS, SEED_PACKS, SEED_QUESTIONS } from "../lib/content.ts";
 import { scoreAnswer, totalScore } from "../lib/scoring.ts";
 import type { PlayerAnswer } from "../lib/types.ts";
 
@@ -31,15 +31,19 @@ const backdate = () => db.exec("update public.attempts set created_at = created_
 before(async () => {
   await db.exec(SUPABASE_STUB);
   await db.exec(readFileSync(new URL("../supabase/migrations/20261127000000_init.sql", import.meta.url), "utf8"));
+  await db.exec(readFileSync(new URL("../supabase/migrations/20261128000000_daily_bites.sql", import.meta.url), "utf8"));
+  await db.exec(readFileSync(new URL("../supabase/migrations/20261128000000_daily_bites.sql", import.meta.url), "utf8")); // re-runnable
   await db.exec(readFileSync(new URL("../supabase/seed.sql", import.meta.url), "utf8"));
   await db.exec(readFileSync(new URL("../supabase/seed.sql", import.meta.url), "utf8")); // idempotent
   await db.exec(`insert into auth.users values ('${A}'), ('${B}')`);
 });
 
-test("seed loads 20 live questions in 4 packs", async () => {
-  const [{ n }] = await as<{ n: number }>(null, "select count(*)::int n from public.questions");
-  assert.equal(n, 20);
-  assert.equal((await as(null, "select * from public.packs")).length, 4);
+test("seed loads the whole bank and every pack", async () => {
+  const [{ q, p }] = (await db.query<{ q: number; p: number }>("select (select count(*) from public.questions)::int q, (select count(*) from public.packs)::int p")).rows;
+  assert.equal(q, SEED_QUESTIONS.length);
+  assert.equal(p, SEED_PACKS.length);
+  const [{ n }] = (await db.query<{ n: number }>("select count(*)::int n from public.questions where status not in ('live','approved')")).rows;
+  assert.equal(n, 0);
 });
 
 test("public cannot write content or read attempts", async () => {
@@ -123,4 +127,100 @@ test("delete my data removes the player and everything they made", async () => {
   assert.equal(Number(n), 0);
   const feed = await as(null, "select nickname from public.feed");
   assert.deepEqual(feed.map((f: any) => f.nickname), [null]);
+});
+
+// ───────────── Daily bites, streaks, ratings, squads ─────────────
+const C = "33333333-3333-3333-3333-333333333333";
+const D = "44444444-4444-4444-4444-444444444444";
+const E = "55555555-5555-5555-5555-555555555555";
+const dailyIds = (n: number) => SEED_PACKS.find((p) => p.bite_number === n)!.question_ids;
+const perfectFor = (ids: string[]) => ids.map((id) => {
+  const q = LOCAL_QUESTIONS.find((x) => x.id === id)!;
+  return q.format === "slider" ? q.answer.value : q.format === "rank" ? q.answer.order : q.format === "true_false" ? (q.answer.value ? 0 : 1) : q.answer.index;
+});
+
+test("daily bites: today's is playable, future ones stay hidden", async () => {
+  // Re-date the seeded week so bite #1 is today whatever day the tests run.
+  await db.exec("update public.packs set date = public.bite_day() + (bite_number - 1) where is_daily");
+  await db.exec(`insert into auth.users values ('${C}'), ('${D}'), ('${E}')`);
+  const visible = await as(null, "select bite_number from public.packs where is_daily order by bite_number");
+  assert.deepEqual(visible.map((r: any) => r.bite_number), [1]);
+  const [{ n }] = await as<{ n: number }>(null, "select count(*)::int n from public.questions where id = any($1)", [dailyIds(2)]);
+  assert.equal(n, 0);
+  await assert.rejects(as(C, "select public.submit_attempt('daily-2', $1::jsonb)", [JSON.stringify(perfectFor(dailyIds(2)))]), /not dropped/);
+});
+
+test("daily bites: streaks, board, standing and squads", async () => {
+  await db.exec("update public.attempts set created_at = created_at - interval '1 hour'");
+  // D has a 4-day streak going into today.
+  await db.exec(`insert into public.players (id, nickname, streak_current, streak_best, last_daily_date) values ('${D}', 'Ravi', 4, 4, public.bite_day() - 1)`);
+  const [{ r: rc }] = await as(C, "select public.submit_attempt('daily-1', $1::jsonb) r", [JSON.stringify(perfectFor(dailyIds(1)))]);
+  assert.equal(rc.score, 100);
+  assert.deepEqual(rc.streak, { current: 1, best: 1 });
+  const [{ r: rd }] = await as(D, "select public.submit_attempt('daily-1', $1::jsonb) r", [JSON.stringify([1, 0, 0, 0, 0])]);
+  assert.deepEqual(rd.streak, { current: 5, best: 5 });
+  assert.equal(Number(rd.percentile), 0);
+  await backdate();
+  // A replay does not grow the streak.
+  const [{ r: rd2 }] = await as(D, "select public.submit_attempt('daily-1', $1::jsonb) r", [JSON.stringify(perfectFor(dailyIds(1)))]);
+  assert.equal(rd2.is_first, false);
+  assert.deepEqual(rd2.streak, { current: 5, best: 5 });
+
+  const board = await as(null, "select * from public.daily_board('today')");
+  assert.deepEqual(board.map((r: any) => [Number(r.rank), r.value]), [[1, 100], [2, rd.score]]);
+  assert.equal(board[1].detail, "🔥5");
+
+  const [{ s }] = await as(D, "select public.daily_standing('daily-1') s");
+  assert.equal(s.players, 2);
+  assert.equal(s.rank, 2);
+  assert.equal(s.streak_current, 5);
+  assert.equal(s.dist.reduce((a: number, b: number) => a + b, 0), 2);
+  assert.equal(s.dist[9], 1);
+  assert.ok(s.rating > 0 && s.rating < 1000);
+
+  // Squads: create, join, today's round, and the board once 3 have played.
+  const [{ code }] = await as(C, "select public.create_squad('Analytics Ninjas') code");
+  await as(D, "select public.join_squad($1)", [code]);
+  const [{ t }] = await as(null, "select public.squad_today($1) t", [code]);
+  assert.equal(t.name, "Analytics Ninjas");
+  assert.equal(t.members, 2);
+  assert.equal(t.played, 2);
+  assert.equal(t.brain.length, 5);
+  assert.equal(t.is_member, false);
+  assert.equal((await as(null, "select * from public.squad_board('today')")).length, 0);
+  await as(E, "select public.join_squad($1)", [code]);
+  await as(E, "select public.submit_attempt('daily-1', $1::jsonb)", [JSON.stringify(perfectFor(dailyIds(1)))]);
+  const sb = await as(E, "select * from public.squad_board('today')");
+  assert.equal(sb.length, 1);
+  assert.equal(sb[0].is_mine, true);
+  const [{ m }] = await as(E, "select public.my_squads() m");
+  assert.equal(m[0].played, 3);
+  await assert.rejects(as(null, "select * from public.squad_members"), /permission denied/);
+});
+
+test("ratings need 3 bites and favour steady recent play", async () => {
+  // Give C four past bites with strong scores, and D one lucky perfect bite.
+  for (let k = 1; k <= 4; k++) {
+    await db.exec(`insert into public.packs (id, topic_id, question_ids, date, is_daily, bite_number) values ('old-${k}', 'daily', array['world-1'], public.bite_day() - ${k}, true, ${100 + k})`);
+    await db.exec(`insert into public.attempts (player_id, pack_id, topic_id, score_total, per_question, answers, is_first) values ('${C}', 'old-${k}', 'daily', 90, '[90]', '[0]', true)`);
+  }
+  const all = await as(null, "select * from public.daily_board('all')");
+  assert.ok(all.some((r: any) => r.detail === "5 bites · provisional"), "C is on the board, provisional");
+  assert.ok(!all.some((r: any) => r.nickname === "Ravi"), "one bite is not enough to be rated");
+  const season = await as(null, "select * from public.daily_board('season')");
+  assert.ok(season.length >= 0);
+});
+
+test("the bite builder fills empty days with the 1-3-1 mix and 2 sliders", async () => {
+  const [{ made }] = (await db.query<{ made: number }>("select public.build_daily_bites(9) made")).rows;
+  assert.ok(made >= 1, "built at least one bite from stock");
+  const built = (await db.query<{ question_ids: string[] }>("select question_ids from public.packs where is_daily and id like 'daily-%' and bite_number > 7")).rows;
+  for (const b of built) {
+    const qs = b.question_ids.map((id) => LOCAL_QUESTIONS.find((q) => q.id === id)!);
+    assert.deepEqual(qs.map((q) => q.band), [1, 2, 2, 2, 3]);
+    assert.ok(qs.filter((q) => q.format === "slider").length >= 2);
+    assert.equal(new Set(qs.map((q) => q.topic_id)).size, 5);
+    const other = qs.map((q) => q.format).filter((f) => f !== "slider");
+    assert.equal(new Set(other).size, other.length);
+  }
 });

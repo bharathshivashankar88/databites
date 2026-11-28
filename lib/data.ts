@@ -2,12 +2,15 @@
 import { LOCAL_QUESTIONS, SEED_PACKS, TOPICS } from "./content.ts";
 import { serverClient } from "./supabase.ts";
 import type { ChallengeInfo, Pack, Question, Topic } from "./types.ts";
+import { biteDay } from "./daily.ts";
 
 export async function getTopics(): Promise<Topic[]> {
   const sb = serverClient();
   if (!sb) return TOPICS;
   const { data, error } = await sb.from("topics").select("*").order("sort_order");
   if (error) throw error;
+  // Until the 28 Nov database update is run, topics have no "kind": use the bundled lineup.
+  if (data?.length && !("kind" in data[0])) return TOPICS;
   return data as Topic[];
 }
 
@@ -15,7 +18,9 @@ export async function getTopic(id: string): Promise<Topic | null> {
   return (await getTopics()).find((t) => t.id === id) ?? null;
 }
 
-async function hydrate(pack: { id: string; topic_id: string; question_ids: string[] }): Promise<Pack> {
+type PackRow = { id: string; topic_id: string; question_ids: string[]; is_daily?: boolean; date?: string | null; bite_number?: number | null };
+
+async function hydrate(pack: PackRow): Promise<Pack> {
   const sb = serverClient();
   let questions: Question[];
   if (!sb) {
@@ -23,7 +28,7 @@ async function hydrate(pack: { id: string; topic_id: string; question_ids: strin
   } else {
     const { data, error } = await sb
       .from("questions")
-      .select("id, topic_id, format, question_text, options, answer, explanation, difficulty, is_live, sources(source_name, url)")
+      .select("id, topic_id, format, question_text, options, answer, explanation, difficulty, band, is_live, sources(source_name, url, as_of_date)")
       .in("id", pack.question_ids);
     if (error) throw error;
     questions = (data ?? []).map(({ sources, ...q }: any) => ({ ...q, source: sources?.[0] ?? null }));
@@ -58,7 +63,7 @@ export async function getPackById(id: string): Promise<Pack | null> {
     const p = SEED_PACKS.find((x) => x.id === id);
     return p ? hydrate(p) : null;
   }
-  const { data, error } = await sb.from("packs").select("id, topic_id, question_ids").eq("id", id).maybeSingle();
+  const { data, error } = await sb.from("packs").select("id, topic_id, question_ids, is_daily, date, bite_number").eq("id", id).maybeSingle();
   if (error) throw error;
   return data ? hydrate(data) : null;
 }
@@ -69,4 +74,31 @@ export async function getChallenge(id: string): Promise<ChallengeInfo | null> {
   const { data, error } = await sb.rpc("get_challenge", { p_id: id });
   if (error) throw error;
   return (data as ChallengeInfo) ?? null;
+}
+
+/**
+ * Today's shared bite (drops 7 AM India time). If today's has not been built,
+ * the latest one that has dropped. Future bites are hidden by the database.
+ */
+export async function getDailyBite(): Promise<Pack | null> {
+  const today = biteDay();
+  const sb = serverClient();
+  if (!sb) {
+    const daily = SEED_PACKS.filter((p) => p.is_daily && p.date! <= today);
+    const p = daily[daily.length - 1] ?? SEED_PACKS.find((x) => x.is_daily);
+    return p ? hydrate(p) : null;
+  }
+  const { data, error } = await sb
+    .from("packs")
+    .select("id, topic_id, question_ids, is_daily, date, bite_number")
+    .eq("is_daily", true)
+    .lte("date", today)
+    .order("date", { ascending: false })
+    .limit(1);
+  if (error) {
+    // Database not updated yet (no bite_number column): show nothing rather than break the page.
+    console.error("getDailyBite:", error.message);
+    return null;
+  }
+  return data?.[0] ? hydrate(data[0]) : null;
 }

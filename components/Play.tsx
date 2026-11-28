@@ -7,6 +7,8 @@ import { Swoosh, TopicBadgeArt } from "./art";
 import { Crumbs } from "./Crumbs";
 import { store } from "@/lib/local";
 import { Result } from "./Result";
+import { DailyResult, finishDaily, playedDaily } from "./DailyResult";
+import { BAND_NAME } from "@/lib/daily";
 import s from "./play.module.css";
 
 export type SubmitState =
@@ -38,8 +40,13 @@ export function saveBite(topicId: string, pct: number, score?: number) {
   store.set(`db_bite_${topicId}`, JSON.stringify({ pct, score: score ?? null, at: Date.now() }));
 }
 
-export function Play({ topic, pack, challenge, nextTopics = [] }: { topic: Topic; pack: Pack; challenge?: ChallengeInfo | null; nextTopics?: NextTopic[] }) {
+export function Play({ topic, pack, challenge, nextTopics = [], cats = {} }: {
+  topic: Topic; pack: Pack; challenge?: ChallengeInfo | null; nextTopics?: NextTopic[];
+  /** Category names by id, shown on each daily question. */
+  cats?: Record<string, string>;
+}) {
   const qs = pack.questions;
+  const daily = pack.is_daily && pack.bite_number ? { number: pack.bite_number, date: pack.date ?? "" } : null;
   const [i, setI] = useState(0);
   const [pts, setPts] = useState<Scored[]>([]);
   const [answers, setAnswers] = useState<PlayerAnswer[]>([]);
@@ -51,12 +58,26 @@ export function Play({ topic, pack, challenge, nextTopics = [] }: { topic: Topic
   const [submit, setSubmit] = useState<SubmitState>({ status: hasSupabase ? "saving" : "offline" });
 
   const [resumed, setResumed] = useState(false);
+  const [reported, setReported] = useState<string | null>(null);
   const q = qs[i];
   const roundKey = `db_round_${challenge?.id ?? pack.id}`;
   const done = pts.length;
   const pct = Math.round((done / qs.length) * 100);
 
   useEffect(() => { window.scrollTo({ top: 0, behavior: "smooth" }); }, [i, view]);
+
+  // The daily bite is played once: a return visit goes straight to the result.
+  useEffect(() => {
+    if (!daily) return;
+    let live = true;
+    playedDaily(pack.id, daily.number).then((scores) => {
+      if (!live || !scores) return;
+      setPts(scores.map((p) => ({ p, label: "" })));
+      setSubmit({ status: "offline" });
+      setView("result");
+    });
+    return () => { live = false; };
+  }, [pack.id, daily?.number]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Pick up a half-played bite where the player left it.
   useEffect(() => {
@@ -102,7 +123,10 @@ export function Play({ topic, pack, challenge, nextTopics = [] }: { topic: Topic
     setPts((p) => [...p, sc]);
     setAnswered(true);
     buzz(sc.p >= 90 ? [20, 40, 20] : 30);
-    if (nextAnswers.length === qs.length) save(nextAnswers);
+    if (nextAnswers.length === qs.length) {
+      if (daily) finishDaily(daily.number, [...pts, sc].map((x) => x.p));
+      save(nextAnswers);
+    }
   }
 
   function next() {
@@ -113,6 +137,20 @@ export function Play({ topic, pack, challenge, nextTopics = [] }: { topic: Topic
     }
     setPick(null); setRank([]); setAnswered(false); setGuess(startOf(qs[i + 1]));
     setI(i + 1);
+  }
+
+  async function report(reason: string) {
+    setReported(q.id);
+    const sb = browserClient();
+    try { await sb?.rpc("report_question", { p_question: q.id, p_reason: reason }); } catch { /* ignore */ }
+  }
+
+  if (view === "result" && daily) {
+    return (
+      <div className="slideIn stack fill">
+        <DailyResult pack={pack} daily={daily} scores={pts.map((x) => x.p)} submit={submit} />
+      </div>
+    );
   }
 
   if (view === "result") {
@@ -132,7 +170,7 @@ export function Play({ topic, pack, challenge, nextTopics = [] }: { topic: Topic
       <Crumbs className="deskOnly" next={{ href: `/leaderboard/${topic.id}`, label: "Leaderboard" }} />
       <div className={`fill ${s.quiz}`}>
       <div className={s.colL}>
-      <TopicBand topic={topic} />
+      <TopicBand topic={daily ? { ...topic, name: `Data Bites #${daily.number}` } : topic} />
 
       <div className={`paper ${s.progress}`}>
         <div className={s.progRow}>
@@ -160,7 +198,11 @@ export function Play({ topic, pack, challenge, nextTopics = [] }: { topic: Topic
         <div className={s.banner}><b>{challenge.sender_name}</b> scored <b>{challenge.sender_score}/100</b> on these exact five questions. Your turn.</div>
       )}
 
-      <div key={i} className={`slideIn ${s.qcard} ${answered ? s.qsmall : ""} ${answered && q.format === "slider" ? s.qover : ""} ${answered && q.format === "rank" ? s.qhideM : ""}`}>
+      <div key={i} data-band={q.band} className={`slideIn ${s.qcard} ${answered ? s.qsmall : ""} ${answered && q.format === "slider" ? s.qover : ""} ${answered && q.format === "rank" ? s.qhideM : ""}`}>
+        <span className={s.kick}>
+          {daily && cats[q.topic_id] ? <>{cats[q.topic_id]} · </> : null}
+          <b data-band={q.band}>{BAND_NAME[q.band] ?? "Medium"}</b>
+        </span>
         <h2>{q.question_text}</h2>
         {q.format === "code" && (
           <>
@@ -198,6 +240,9 @@ export function Play({ topic, pack, challenge, nextTopics = [] }: { topic: Topic
           {q.source && (
             <p className={s.src}>
               Source · {q.source.url ? <a href={q.source.url} target="_blank" rel="noopener noreferrer">{q.source.source_name} ↗</a> : q.source.source_name}
+              {q.source.as_of_date ? <> · as of {new Date(q.source.as_of_date).toLocaleDateString("en-IN", { month: "short", year: "numeric" })}</> : null}
+              {" · "}
+              {reported === q.id ? <span>Thanks, we’ll check it</span> : <button className={s.report} onClick={() => report("wrong")}>Report a problem</button>}
             </p>
           )}
           <button className="btn" onClick={next} autoFocus>{i === qs.length - 1 ? "See my score →" : "Next bite →"}</button>

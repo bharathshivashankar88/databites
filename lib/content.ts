@@ -1,31 +1,31 @@
 /**
- * Seed content: the topics and 20 verified questions from the prototype.
+ * Seed content: topics, the question bank and packs.
  * The live app reads from Supabase; this file is the source for supabase/seed.sql
  * (run `npm run seed:build`) and the fallback when Supabase is not configured.
  */
 import type { Question, Topic } from "./types.ts";
+import { BANK, CATEGORY_PACKS, DAILY, DAILY_START } from "./bank.ts";
 
-type SeedQuestion = Omit<Question, "topic_id" | "is_live" | "source" | "difficulty"> & {
-  difficulty?: number;
+export type SeedQuestion = Omit<Question, "topic_id" | "is_live" | "source" | "difficulty" | "band"> & {
+  band?: 1 | 2 | 3;
   source_name: string;
   url?: string | null;
   as_of_date?: string | null;
+  /** True only once a person has re-checked the fact against its source. */
+  checked?: boolean;
 };
 
 export const TOPICS: Topic[] = [
-  { id: "gcc", name: "GCCs and tech jobs", colour: "#1E4A4F", dark_colour: "#0F2A2D", hook: "Where the jobs are moving", is_live: true, sort_order: 1,
-    icon: '<circle cx="32" cy="32" r="29" fill="#F3E6C8" stroke="#1B1A17" stroke-width="3"/><circle cx="41" cy="23" r="9" fill="#E8673A" stroke="#1B1A17" stroke-width="2.5" stroke-linejoin="round"/><rect x="15" y="18" width="17" height="34" fill="#1E4A4F" stroke="#1B1A17" stroke-width="2.5" stroke-linejoin="round"/><rect x="32" y="31" width="15" height="21" fill="#E9B44C" stroke="#1B1A17" stroke-width="2.5" stroke-linejoin="round"/><path d="M19 23h3M25 23h3M19 29h3M25 29h3M19 35h3M25 35h3M19 41h3M25 41h3" stroke="#F3E6C8" stroke-width="2.5"/><path d="M36 37h7M36 43h7" stroke="#1B1A17" stroke-width="2.5"/><path d="M10 52h44" stroke="#1B1A17" stroke-width="3" stroke-linecap="round"/>' },
-  { id: "movies", name: "Movies and box office", colour: "#E8673A", dark_colour: "#A8401C", hook: "2026 at the box office", is_live: true, sort_order: 2,
-    icon: '<circle cx="32" cy="32" r="29" fill="#F3E6C8" stroke="#1B1A17" stroke-width="3"/><rect x="14" y="29" width="36" height="21" rx="3" fill="#E8673A" stroke="#1B1A17" stroke-width="2.5" stroke-linejoin="round"/><g transform="rotate(-16 14 29)"><rect x="14" y="20" width="36" height="9" fill="#F3E6C8" stroke="#1B1A17" stroke-width="2.5" stroke-linejoin="round"/><path d="M21 20l5 9M31 20l5 9M41 20l5 9" stroke="#1B1A17" stroke-width="3.5"/></g><path d="M14 36h36" stroke="#1B1A17" stroke-width="2.5"/><path d="M32 39l2.4 4.8 5.3.8-3.8 3.7.9 5.2-4.8-2.5-4.8 2.5.9-5.2-3.8-3.7 5.3-.8z" fill="#E9B44C" stroke="#1B1A17" stroke-width="1.8" stroke-linejoin="round" transform="translate(0 -3) scale(1)"/>' },
-  { id: "code", name: "Code puzzles", colour: "#E9B44C", dark_colour: "#A77A1F", hook: "What does it print?", is_live: true, sort_order: 3,
-    icon: '<circle cx="32" cy="32" r="29" fill="#F3E6C8" stroke="#1B1A17" stroke-width="3"/><rect x="12" y="14" width="40" height="30" rx="6" fill="#E9B44C" stroke="#1B1A17" stroke-width="2.5" stroke-linejoin="round"/><rect x="17" y="19" width="30" height="20" rx="3" fill="#1E4A4F" stroke="#1B1A17" stroke-width="2.5" stroke-linejoin="round"/><path d="M27 25l-5 4 5 4M37 25l5 4-5 4M33.5 23l-3 12" fill="none" stroke="#F3E6C8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 44h12l3 8H23z" fill="#E8673A" stroke="#1B1A17" stroke-width="2.5" stroke-linejoin="round"/>' },
-  { id: "apps", name: "Apps, games and the internet", colour: "#9CC3AE", dark_colour: "#5E8A74", hook: "Downloads, crazes, crashes", is_live: true, sort_order: 4,
-    icon: '<circle cx="32" cy="32" r="29" fill="#F3E6C8" stroke="#1B1A17" stroke-width="3"/><rect x="20" y="9" width="24" height="44" rx="6" fill="#1E4A4F" stroke="#1B1A17" stroke-width="2.5" stroke-linejoin="round"/><rect x="24" y="15" width="16" height="28" rx="2" fill="#F3E6C8" stroke="#1B1A17" stroke-width="2.5" stroke-linejoin="round"/><rect x="26.5" y="23" width="11" height="11" rx="2.5" fill="#E8673A" stroke="#1B1A17" stroke-width="2.5" stroke-linejoin="round"/><circle cx="29.5" cy="26" r="1.3" fill="#1B1A17"/><circle cx="32" cy="28.5" r="1.3" fill="#1B1A17"/><circle cx="34.5" cy="31" r="1.3" fill="#1B1A17"/><circle cx="32" cy="48" r="2" fill="#E9B44C" stroke="#1B1A17" stroke-width="1.5"/>' },
-  ...[
-    ["values", "Values: quick dilemmas"], ["ai", "AI and LLMs"], ["salaries", "Tech salaries"], ["startups", "Startups"], ["devtools", "Dev tools"],
-    ["bigtech", "Big Tech"], ["blr", "Bengaluru life"], ["money", "Personal finance"], ["ipl", "Cricket and IPL"], ["phones", "Phones"],
-    ["ev", "Cars and EVs"], ["travel", "Weekend travel"], ["mmm", "MMM and analytics"],
-  ].map(([id, name], k): Topic => ({ id, name, colour: null, dark_colour: null, icon: null, hook: null, is_live: false, sort_order: 10 + k })),
+  { id: "daily", name: "Daily bite", kind: "daily", colour: "#9FD8B2", dark_colour: "#12302F", icon: null, hook: "Same 5 questions for everyone, every day", is_live: true, sort_order: 0 },
+  { id: "world", name: "India vs the world", kind: "category", colour: "#1D4A4C", dark_colour: "#12302F", icon: null, hook: "Where India stands", is_live: true, sort_order: 1 },
+  { id: "money", name: "Money and prices", kind: "category", colour: "#E8673A", dark_colour: "#A8401C", icon: null, hook: "Then vs now", is_live: true, sort_order: 2 },
+  { id: "cricket", name: "Cricket by the numbers", kind: "category", colour: "#E8673A", dark_colour: "#A8401C", icon: null, hook: "Records and finals", is_live: true, sort_order: 3 },
+  { id: "movies", name: "Bollywood and box office", kind: "category", colour: "#1D4A4C", dark_colour: "#12302F", icon: null, hook: "Hits, records, crores", is_live: true, sort_order: 4 },
+  { id: "food", name: "Food", kind: "category", colour: "#1D4A4C", dark_colour: "#12302F", icon: null, hook: "What India eats and grows", is_live: true, sort_order: 5 },
+  { id: "tech", name: "Tech, apps and AI", kind: "category", colour: "#E8673A", dark_colour: "#A8401C", icon: null, hook: "Downloads, launches, AI", is_live: true, sort_order: 6 },
+  { id: "gcc", name: "GCCs and tech jobs", kind: "extra", colour: "#1D4A4C", dark_colour: "#12302F", icon: null, hook: "Where the jobs are moving", is_live: true, sort_order: 20 },
+  { id: "code", name: "Code puzzles", kind: "extra", colour: "#E9B44C", dark_colour: "#A77A1F", icon: null, hook: "What does it print?", is_live: true, sort_order: 21 },
+  { id: "apps", name: "Apps, games and the internet", kind: "retired", colour: null, dark_colour: null, icon: null, hook: null, is_live: false, sort_order: 90 },
 ];
 
 const SEED: Record<string, SeedQuestion[]> = {
@@ -99,21 +99,45 @@ const SEED: Record<string, SeedQuestion[]> = {
   ],
 };
 
-export const SEED_QUESTIONS = Object.entries(SEED).flatMap(([topic_id, qs]) =>
-  qs.map((q) => ({ ...q, topic_id, difficulty: q.difficulty ?? 2, is_live: true })),
+// The first four topics came from the prototype. Apps questions now live in "Tech, apps and AI".
+const MOVED: Record<string, string> = { apps: "tech" };
+const RUN_IT_YOURSELF = new Set(["code"]);
+// As-of dates for the prototype questions, read from their source names.
+const AS_OF: Record<string, string> = {
+  "gcc-1": "2026-03-31", "gcc-2": "2026-07-01", "gcc-3": "2026-06-01", "gcc-4": "2026-03-31", "gcc-5": "2026-03-31",
+  "movies-1": "2026-08-31", "movies-2": "2026-10-31", "movies-3": "2026-10-31", "movies-4": "2026-06-30", "movies-5": "2026-02-28",
+  "code-1": "2026-11-27", "code-2": "2026-11-27", "code-3": "2026-11-27", "code-4": "2026-11-27", "code-5": "2026-11-27",
+  "apps-1": "2025-06-30", "apps-2": "2026-01-01", "apps-3": "2021-12-31", "apps-4": "2025-12-31",
+};
+
+export const SEED_QUESTIONS = [...Object.entries(SEED), ...Object.entries(BANK)].flatMap(([key, qs]) =>
+  qs.map((q) => ({
+    ...q,
+    topic_id: MOVED[key] ?? key,
+    as_of_date: q.as_of_date ?? AS_OF[q.id] ?? null,
+    band: q.band ?? 2,
+    difficulty: q.band ?? 2,
+    checked: q.checked ?? RUN_IT_YOURSELF.has(key),
+    is_live: true,
+  })),
 );
 
-export const LOCAL_QUESTIONS: Question[] = SEED_QUESTIONS.map(({ source_name, url, as_of_date, ...q }) => ({
+export const LOCAL_QUESTIONS: Question[] = SEED_QUESTIONS.map(({ source_name, url, as_of_date, checked: _c, ...q }) => ({
   ...q,
-  source: { source_name, url: url ?? null },
+  source: { source_name, url: url ?? null, as_of_date: as_of_date ?? null },
 }));
 
-/** One default pack per live topic: its five questions in order. */
-export const SEED_PACKS = Object.entries(SEED).map(([topic_id, qs]) => ({
-  id: `${topic_id}-classic`,
-  topic_id,
-  question_ids: qs.map((q) => q.id),
-}));
+export type SeedPack = { id: string; topic_id: string; question_ids: string[]; is_daily: boolean; date: string | null; bite_number: number | null };
+
+const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86400000).toISOString().slice(0, 10);
+
+/** Daily bites (#1 onwards), category packs, and the older packs kept as extras. */
+export const SEED_PACKS: SeedPack[] = [
+  ...DAILY.map((ids, k) => ({ id: `daily-${k + 1}`, topic_id: "daily", question_ids: ids, is_daily: true, date: addDays(DAILY_START, k), bite_number: k + 1 })),
+  ...Object.entries(CATEGORY_PACKS).map(([topic_id, ids]) => ({ id: `${topic_id}-classic`, topic_id, question_ids: ids, is_daily: false, date: null, bite_number: null })),
+  ...(["gcc", "movies", "code"] as const).map((id) => ({ id: `${id}-classic`, topic_id: id, question_ids: SEED[id].map((q) => q.id), is_daily: false, date: null, bite_number: null })),
+  { id: "tech-classic", topic_id: "tech", question_ids: SEED.apps.map((q) => q.id), is_daily: false, date: null, bite_number: null },
+];
 
 export const CITIES = [
   "Bengaluru", "Mumbai", "Delhi NCR", "Hyderabad", "Chennai", "Pune", "Kolkata", "Ahmedabad", "Kochi",

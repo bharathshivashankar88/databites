@@ -1,55 +1,53 @@
 import Link from "next/link";
-import { getTopics } from "@/lib/data";
+import { getDailyBite, getTopics } from "@/lib/data";
 import { Shell } from "@/components/Shell";
 import { Header } from "@/components/Header";
 import { Ticker } from "@/components/Ticker";
-import { Atom, Swoosh, TopicArt } from "@/components/art";
-import { BiteProgress } from "@/components/BiteProgress";
+import { TopicArt } from "@/components/art";
+import { DailyHero, PackMark } from "@/components/DailyHero";
 import s from "./home.module.css";
 
-export const revalidate = 300;
+export const revalidate = 60;
+
+/** Short names that fit a small card. */
+const SHORT: Record<string, string> = {
+  world: "India vs the world", money: "Money & prices", cricket: "Cricket", movies: "Bollywood", food: "Food", tech: "Tech & AI",
+};
 
 export default async function Home() {
-  const topics = await getTopics();
-  const live = topics.filter((t) => t.is_live);
-  const soon = topics.filter((t) => !t.is_live);
-  const firstBoard = live[0] ? `/leaderboard/${live[0].id}` : "/leaderboard/gcc";
+  const [topics, bite] = await Promise.all([getTopics(), getDailyBite()]);
+  const cats = topics.filter((t) => t.is_live && t.kind === "category");
+  const extras = topics.filter((t) => t.is_live && t.kind === "extra");
   return (
     <Shell wide fit>
-      <Header board={firstBoard} sub={<Ticker topics={topics.map((t) => ({ id: t.id, name: t.name }))} />} />
+      <Header board="/leaderboard" sub={<Ticker topics={topics.map((t) => ({ id: t.id, name: t.id === "daily" ? "Daily bite" : t.name }))} />} />
 
-      <section className={s.hero}>
-        <h1>Small bites.<br />Big brain<br />energy.</h1>
-        <Atom line="#12302F" className={s.atom} />
-        <Swoosh className={s.heroSwoosh} />
-      </section>
+      <DailyHero number={bite?.bite_number ?? null} />
 
-      <section className={s.board} aria-labelledby="pick">
-        <h2 id="pick" className={s.pick}>Pick a topic</h2>
-        <div className={s.grid}>
-          {live.map((t, k) => {
-            // Checkerboard: teal, orange / orange, teal. A lone last card spans the full row.
-            const orange = k % 4 === 1 || k % 4 === 2;
-            const full = live.length % 2 === 1 && k === live.length - 1;
-            return (
-              <Link key={t.id} href={`/play/${t.id}`} className={`${s.card} ${orange ? s.orange : s.teal} ${full ? s.full : ""}`}>
-                <span className={s.title}>{t.name}</span>
-                <BiteProgress topicId={t.id} />
-                <TopicArt id={t.id} className={s.art} />
-              </Link>
-            );
-          })}
+      <section className={s.board} id="packs" aria-labelledby="pick">
+        <div className={s.pickRow}>
+          <h2 id="pick" className={s.pick}>Category packs</h2>
+          <span className={s.pickNote}>Extra play</span>
         </div>
-        <div className={s.soonGrid}>
-          {soon.slice(0, 2).map((t) => (
-            <div key={t.id} className={s.soon}><b>{t.name.replace(/:.*/, "")}</b><span>Coming soon</span></div>
+        <div className={s.grid}>
+          {cats.map((t, k) => (
+            <Link key={t.id} href={`/play/${t.id}`} className={`${s.card} ${(k % 3 + Math.floor(k / 3)) % 2 ? s.orange : s.teal}`}>
+              <span className={s.title}>{SHORT[t.id] ?? t.name}</span>
+              <PackMark topicId={t.id} />
+              <TopicArt id={t.id} className={s.art} />
+            </Link>
           ))}
         </div>
-        {soon.length > 2 && <p className={s.more}>Also on the way: {soon.slice(2).map((t) => t.name).join(", ")}.</p>}
+        {extras.length > 0 && (
+          <div className={s.extras}>
+            <span>Bonus:</span>
+            {extras.map((t) => <Link key={t.id} href={`/play/${t.id}`}>{t.name}</Link>)}
+          </div>
+        )}
       </section>
 
       <nav className={s.foot} aria-label="More">
-        <Link href={firstBoard}>Leaderboards</Link>
+        <Link href="/leaderboard">Leaderboards</Link>
         <Link href="/privacy">Privacy &amp; data</Link>
       </nav>
     </Shell>

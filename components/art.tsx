@@ -151,6 +151,77 @@ export function Towers(p: P) {
   );
 }
 
+export function Coins(p: P) {
+  return (
+    <svg viewBox="0 0 160 130" aria-hidden="true" {...p}>
+      <circle cx="40" cy="34" r="14" fill={O} opacity=".9" />
+      {/* rising bar chart */}
+      <g stroke={K} strokeWidth="2.5" strokeLinejoin="round">
+        <rect x="18" y="92" width="16" height="30" fill={M} /><rect x="38" y="76" width="16" height="46" fill={C} /><rect x="58" y="58" width="16" height="64" fill={O} />
+      </g>
+      <path d="M14 86 L48 66 L64 74 L100 36" fill="none" stroke={C} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M88 34 L102 33 L100 47" fill="none" stroke={C} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      {/* coin stack */}
+      {[0, 1, 2, 3].map((i) => (
+        <g key={i}>
+          <path d={`M88 ${110 - i * 12} v8 a30 9 0 0 0 60 0 v-8`} fill={Y} stroke={K} strokeWidth="2.5" />
+          <ellipse cx="118" cy={110 - i * 12} rx="30" ry="9" fill={Y} stroke={K} strokeWidth="2.5" />
+        </g>
+      ))}
+      <text x="118" y="78" textAnchor="middle" fontSize="13" fontWeight="900" fill={K} fontFamily="sans-serif">₹</text>
+      <path d="M150 20 l1.6 5 5 1.6 -5 1.6 -1.6 5 -1.6-5 -5-1.6 5-1.6z" fill={C} />
+    </svg>
+  );
+}
+
+export function Cricket(p: P) {
+  return (
+    <svg viewBox="0 0 160 130" aria-hidden="true" {...p}>
+      {/* stumps */}
+      <g stroke={K} strokeWidth="2.5">
+        {[96, 110, 124].map((x) => <rect key={x} x={x} y="58" width="8" height="64" fill={C} />)}
+        <rect x="94" y="52" width="18" height="5" rx="2" fill={O} /><rect x="114" y="52" width="18" height="5" rx="2" fill={O} />
+      </g>
+      {/* bat */}
+      <g transform="rotate(-35 60 80)">
+        <rect x="52" y="20" width="10" height="34" rx="4" fill={K} />
+        <path d="M46 54 h22 v58 a11 11 0 0 1 -22 0z" fill={Y} stroke={K} strokeWidth="2.5" />
+        <path d="M57 60 v48" stroke={K} strokeWidth="1.2" opacity=".5" />
+      </g>
+      {/* ball with motion lines */}
+      <path d="M6 34 h40 M14 44 h30" stroke={C} strokeWidth="3" strokeLinecap="round" opacity=".8" />
+      <circle cx="62" cy="38" r="11" fill={O} stroke={K} strokeWidth="2.5" />
+      <path d="M55 31 q7 7 0 14 M69 31 q-7 7 0 14" fill="none" stroke={C} strokeWidth="1.5" />
+      <path d="M0 124 h160" stroke={C} strokeWidth="3" />
+      <g fill={C}><circle cx="140" cy="18" r="2.2" /><path d="M146 36 l1.6 5 5 1.6 -5 1.6 -1.6 5 -1.6-5 -5-1.6 5-1.6z" /></g>
+    </svg>
+  );
+}
+
+export function Thali(p: P) {
+  return (
+    <svg viewBox="0 0 160 130" aria-hidden="true" {...p}>
+      {/* steam */}
+      <path d="M62 30 q-8 -10 0 -20 M80 30 q-8 -10 0 -20 M98 30 q-8 -10 0 -20" fill="none" stroke={C} strokeWidth="3" strokeLinecap="round" />
+      {/* plate */}
+      <ellipse cx="80" cy="84" rx="72" ry="34" fill={C2} stroke={K} strokeWidth="3" />
+      <ellipse cx="80" cy="80" rx="62" ry="27" fill={C} stroke={K} strokeWidth="2" />
+      {/* bowls */}
+      {[[42, 70, O], [80, 62, Y], [118, 70, M]].map(([x, y, c]) => (
+        <g key={String(x)}>
+          <ellipse cx={x as number} cy={y as number} rx="16" ry="7" fill={c as string} stroke={K} strokeWidth="2.5" />
+          <path d={`M${(x as number) - 16} ${y} q16 18 32 0`} fill={T2} stroke={K} strokeWidth="2.5" />
+        </g>
+      ))}
+      {/* rice mound and roti */}
+      <path d="M58 96 q22 -22 44 0z" fill="#FFF8E6" stroke={K} strokeWidth="2.5" />
+      <ellipse cx="124" cy="96" rx="15" ry="7" fill={Y} stroke={K} strokeWidth="2" />
+      <circle cx="118" cy="95" r="1.5" fill={O2} /><circle cx="128" cy="97" r="1.5" fill={O2} />
+      <g fill={C}><circle cx="20" cy="20" r="2" /><path d="M140 16 l1.6 5 5 1.6 -5 1.6 -1.6 5 -1.6-5 -5-1.6 5-1.6z" /></g>
+    </svg>
+  );
+}
+
 /** Speedometer gauge for the result screen. `value` is 0 to 100. */
 export function Gauge({ value, ...p }: P & { value: number }) {
   const a0 = 210, a1 = -30; // degrees, measured anticlockwise from 3 o'clock
@@ -179,15 +250,28 @@ export function Gauge({ value, ...p }: P & { value: number }) {
   );
 }
 
+function AtomArt(p: P) {
+  return <Atom line={C} {...p} viewBox="-20 -5 160 130" />;
+}
+
 export const TOPIC_ART: Record<string, (p: P) => React.ReactElement> = {
-  gcc: Towers,
+  daily: AtomArt,
+  world: Globe,
+  money: Coins,
+  cricket: Cricket,
   movies: Rocket,
+  food: Thali,
+  tech: TapeComputer,
+  gcc: Towers,
   code: TapeComputer,
   apps: Globe,
 };
 
 /** Crop of each artwork that reads well inside a small round badge. */
-const BADGE_VIEW: Record<string, string> = { gcc: "8 0 150 130", movies: "58 -4 104 104", code: "28 18 132 112", apps: "32 22 120 120" };
+const BADGE_VIEW: Record<string, string> = {
+  gcc: "8 0 150 130", movies: "58 -4 104 104", code: "28 18 132 112", tech: "28 18 132 112", apps: "32 22 120 120", world: "32 22 120 120",
+  money: "84 50 70 70", cricket: "30 10 110 110", food: "10 20 140 110", daily: "0 0 120 120",
+};
 
 export function TopicBadgeArt({ id, ...p }: P & { id: string }) {
   const A = TOPIC_ART[id] ?? Globe;

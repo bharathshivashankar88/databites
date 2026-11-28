@@ -4,7 +4,7 @@ import { Comet, MenuIcon } from "./art";
 import s from "./header.module.css";
 
 /** Shared top bar: menu, Data Bites wordmark, Leaderboard pill, and a cream strip below it. */
-export function Header({ sub, board = "/leaderboard/gcc" }: { sub?: ReactNode; board?: string }) {
+export function Header({ sub, board = "/leaderboard" }: { sub?: ReactNode; board?: string }) {
   return (
     <>
       <header className={s.head}>
