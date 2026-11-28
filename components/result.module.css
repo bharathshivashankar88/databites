@@ -49,3 +49,12 @@
 .next i { font-style: normal; font: 900 24px var(--body); }
 .complete { display: flex; align-items: center; gap: 10px; font: 800 15px var(--body); }
 .complete .bar { flex: 1; height: 14px; border-radius: 7px; border: 2.5px solid var(--teal-ink); background: var(--mint); }
+.cols, .colA, .colB { display: flex; flex-direction: column; gap: 14px; }
+@media (min-width: 960px) {
+  .cols { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+  .colB { padding-top: 24px; }
+  .tier { font-size: 92px; }
+  .gaugeWrap { width: 380px; }
+  .rocket { width: 170px; height: 140px; }
+  .bigScore { font-size: 80px; }
+}

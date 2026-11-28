@@ -9,7 +9,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: "Data Bites: live trivia on real data", template: "%s · Data Bites" },
   description: "Five quick questions on real data. Win a medal, see where you rank live, then dare a friend to beat it.",
-  openGraph: { siteName: "Data Bites", type: "website" },
+  openGraph: { siteName: "Data Bites", type: "website", title: "Data Bites: small bites, big brain energy", description: "Five quick questions on real data. See where you rank live, then dare a friend." },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = { themeColor: "#1D4A4C", width: "device-width", initialScale: 1 };

@@ -11,3 +11,10 @@
 .brand svg { width: 64px; height: 38px; margin-left: -8px; margin-bottom: 18px; }
 .lb { justify-self: end; background: var(--cream); color: var(--ink); text-decoration: none; font: 800 15px var(--body); padding: 9px 14px; border-radius: 999px; border: 3px solid var(--teal-ink); box-shadow: 0 3px 0 rgba(0,0,0,.25); white-space: nowrap; }
 .sub { background: var(--cream); color: var(--ink); border-radius: 999px; border: 3px solid var(--teal-ink); padding: 6px 16px; font: 700 15px var(--body); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 960px) {
+  .head { padding-top: 22px; }
+  .brand span { font-size: 46px; }
+  .brand svg { width: 86px; height: 50px; margin-bottom: 26px; }
+  .lb { font-size: 17px; padding: 11px 20px; }
+  .sub { max-width: 640px; width: 100%; margin: 0 auto; }
+}

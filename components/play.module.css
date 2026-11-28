@@ -81,3 +81,14 @@
 .src { font-size: 15px; color: var(--mute); }
 .src a { color: var(--ink); font-weight: 700; }
 .overlap { margin-top: -30px; border-radius: 26px 26px 22px 22px; }
+.quiz, .colL, .colR { display: flex; flex-direction: column; gap: 14px; }
+@media (min-width: 960px) {
+  .quiz { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .colL { position: sticky; top: 16px; }
+  .qcard { padding: 36px 32px; min-height: 260px; justify-content: center; }
+  .qcard h2 { font-size: 38px; }
+  .qsmall h2 { font-size: 30px; }
+  .qover { padding-bottom: 36px; }
+  .overlap { margin-top: 0; }
+  .panel, .sheet { padding: 24px 26px; }
+}

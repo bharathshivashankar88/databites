@@ -24,3 +24,21 @@
 .more { font-size: 15px; color: var(--mute); text-align: center; }
 .foot { display: flex; justify-content: center; gap: 18px; padding-top: 4px; }
 .foot a { color: var(--cream); font: 700 15px var(--body); }
+@media (min-width: 640px) {
+  .hero, .board { margin-left: -24px; margin-right: -24px; padding-left: 24px; padding-right: 24px; }
+}
+@media (min-width: 960px) {
+  .hero { margin: 0; border: 3px solid var(--teal-ink); border-radius: 28px 28px 0 0; grid-template-columns: 1fr 260px; padding: 40px 56px 56px; }
+  .hero h1 { font-size: 76px; }
+  .hero .atom { width: 240px; height: 240px; }
+  .heroSwoosh { left: 56px; bottom: 40px; width: 52%; height: 18px; }
+  .board { margin: -18px 0 0; border: 3px solid var(--teal-ink); border-top: 0; border-radius: 0 0 28px 28px; padding: 28px 40px 36px; gap: 18px; }
+  .pick { font-size: 40px; }
+  .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+  .card { min-height: 340px; }
+  .card.full { grid-column: auto; min-height: 340px; }
+  .full .art { width: 100%; margin: auto 0 0; }
+  .title { font-size: 28px; padding: 18px 18px 0; }
+  .soonGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+  .more { font-size: 16px; }
+}

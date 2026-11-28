@@ -15,7 +15,7 @@ export default async function Home() {
   const soon = topics.filter((t) => !t.is_live);
   const firstBoard = live[0] ? `/leaderboard/${live[0].id}` : "/leaderboard/gcc";
   return (
-    <Shell>
+    <Shell wide>
       <Header board={firstBoard} sub={<Ticker topics={topics.map((t) => ({ id: t.id, name: t.name }))} />} />
 
       <section className={s.hero}>

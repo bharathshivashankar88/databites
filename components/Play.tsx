@@ -130,6 +130,8 @@ export function Play({ topic, pack, challenge, nextTopics = [] }: { topic: Topic
   return (
     <>
       <Crumbs next={{ href: `/leaderboard/${topic.id}`, label: "Leaderboard" }} />
+      <div className={s.quiz}>
+      <div className={s.colL}>
       <TopicBand topic={topic} />
 
       <div className={`paper ${s.progress}`}>
@@ -168,6 +170,8 @@ export function Play({ topic, pack, challenge, nextTopics = [] }: { topic: Topic
         )}
       </div>
 
+      </div>
+      <div className={s.colR}>
       {!(answered && q.format === "slider") && (
         <div className={`paper ${s.panel}`}>
           {q.format === "slider" ? (
@@ -199,6 +203,8 @@ export function Play({ topic, pack, challenge, nextTopics = [] }: { topic: Topic
           <button className="btn" onClick={next} autoFocus>{i === qs.length - 1 ? "See my score →" : "Next bite →"}</button>
         </div>
       )}
+      </div>
+      </div>
     </>
   );
 }

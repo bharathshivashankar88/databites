@@ -11,4 +11,12 @@ export const store = {
   },
 };
 
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://databites.live").replace(/\/$/, "");
+/** Public site address: the env setting, else the Vercel production address, else databites.live. */
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL}` : "") ||
+  "https://databites.live"
+).replace(/\/$/, "");
+
+/** In the browser, share links use whatever address the player is on. */
+export const siteOrigin = () => (typeof window !== "undefined" ? window.location.origin : SITE_URL);

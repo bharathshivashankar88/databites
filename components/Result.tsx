@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CITIES } from "@/lib/content";
-import { SITE_URL, store } from "@/lib/local";
+import { siteOrigin, store } from "@/lib/local";
 import { TIERS, scoreEmoji, tierOf, totalScore } from "@/lib/scoring";
 import { browserClient } from "@/lib/supabase";
 import type { ChallengeInfo, Pack, Scored, Topic } from "@/lib/types";
@@ -111,7 +111,7 @@ export function Result({ topic, pack, pts, submit, challenge, nextTopics = [] }:
     return () => { clearTimeout(t); clearTimeout(t2); box.remove(); };
   }, [ti]);
 
-  const link = challengeId ? `${SITE_URL}/c/${challengeId}` : `${SITE_URL}/play/${topic.id}`;
+  const link = challengeId ? `${siteOrigin()}/c/${challengeId}` : `${siteOrigin()}/play/${topic.id}`;
   const shareText = useMemo(
     () => `Data Bites · ${topic.name}\n${scores.map(scoreEmoji).join("")} ${total}/100 · ${tr.note}\nCan you beat ${name.trim() || "me"}? Same five questions: ${link}`,
     [topic.name, scores, total, tr.note, name, link],
@@ -128,6 +128,8 @@ export function Result({ topic, pack, pts, submit, challenge, nextTopics = [] }:
   if (view === "challenge") {
     return (
       <div key="challenge" className="slideIn stack">
+        <div className={s.cols}>
+        <div className={s.colA}>
         <div className="titleBlock">
           <div><h1>Challenge<br />a friend</h1><Swoosh /></div>
           <Atom className="atom" />
@@ -142,6 +144,8 @@ export function Result({ topic, pack, pts, submit, challenge, nextTopics = [] }:
           {CITIES.map((c) => <option key={c}>{c}</option>)}
         </select>
 
+        </div>
+        <div className={s.colB}>
         <div className={s.card}>
           <TopicArt id={topic.id} className={s.cardArt} />
           <span className={s.cardTitle}>{topic.name}</span>
@@ -164,12 +168,16 @@ export function Result({ topic, pack, pts, submit, challenge, nextTopics = [] }:
         <p className="small" role="status">{copyMsg}</p>
         <button className="btn outline" onClick={() => setView("result")}>← Back to my score</button>
         <Link className="btn cream" href="/">Play another topic</Link>
+        </div>
+        </div>
       </div>
     );
   }
 
   return (
     <div key="result" className="slideIn stack">
+      <div className={s.cols}>
+      <div className={s.colA}>
       {result?.challenge && (
         <div className={s.vs}>
           {result.challenge.winner === "receiver" ? `You beat ${result.challenge.sender_name}! ${total} vs ${result.challenge.sender_score}`
@@ -210,6 +218,8 @@ export function Result({ topic, pack, pts, submit, challenge, nextTopics = [] }:
         <span>100% complete · bite done</span>
       </div>
 
+      </div>
+      <div className={s.colB}>
       <div className={`paper ${s.qs}`}>
         {scores.map((p, k) => (
           <div key={k} className={p >= 90 ? s.qHot : s.qCool}><small>Q{k + 1}</small>{p}</div>
@@ -231,6 +241,8 @@ export function Result({ topic, pack, pts, submit, challenge, nextTopics = [] }:
         <Link className={s.textLink} href="/">All topics</Link>
       </div>
       <p className={s.foot}>Your friend gets these exact {pack.questions.length} questions.</p>
+      </div>
+    </div>
     </div>
   );
 }
