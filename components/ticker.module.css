@@ -1,4 +1,4 @@
-.ticker { display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--cream); color: var(--ink); border-radius: 999px; padding: 7px 16px; font: 700 15px var(--body); min-height: 38px; overflow: hidden; }
+.ticker { display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--cream); color: var(--ink); border-radius: 999px; border: 3px solid var(--teal-ink); padding: 6px 16px; font: 700 15px var(--body); min-height: 38px; overflow: hidden; }
 .dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--orange); animation: blink 1.6s infinite; }
 .text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .text.in { animation: slide .45s cubic-bezier(.2,.8,.2,1); }

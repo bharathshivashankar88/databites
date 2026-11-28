@@ -1,13 +1,13 @@
-.hero { position: relative; margin: 0 -14px; padding: 22px 18px 34px; background: var(--mint) var(--grain); background-size: 200px; color: var(--ink); overflow: hidden; display: grid; grid-template-columns: 1fr 128px; align-items: center; }
+.hero { position: relative; margin: 0 -14px; border-top: 3px solid var(--teal-ink); padding: 22px 18px 34px; background: var(--mint) var(--grain); background-size: 200px; color: var(--ink); overflow: hidden; display: grid; grid-template-columns: 1fr 128px; align-items: center; }
 .hero h1 { font-size: clamp(36px, 10.5vw, 44px); transform: rotate(-5deg); transform-origin: left center; line-height: .95; }
 .hero .atom { width: 128px; height: 128px; }
 .hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 22px; background: var(--cream); clip-path: polygon(0 60%, 30% 20%, 65% 55%, 100% 10%, 100% 100%, 0 100%); }
 .heroSwoosh { position: absolute; left: 10px; bottom: 26px; width: 70%; height: 14px; transform: rotate(-4deg); }
 
-.board { margin: -14px -14px 0; padding: 14px 14px 18px; background: var(--cream) var(--grain); background-size: 200px; color: var(--ink); display: flex; flex-direction: column; gap: 12px; border-radius: 0 0 22px 22px; }
+.board { margin: -14px -14px 0; border-bottom: 3px solid var(--teal-ink); box-shadow: 0 6px 0 rgba(0,0,0,.25); padding: 14px 14px 18px; background: var(--cream) var(--grain); background-size: 200px; color: var(--ink); display: flex; flex-direction: column; gap: 12px; border-radius: 0 0 22px 22px; }
 .pick { font-size: 30px; color: var(--ink); }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.card { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 196px; border-radius: 18px; overflow: hidden; text-decoration: none; color: var(--cream); border: 3px solid var(--teal-ink); transition: transform .1s; }
+.card { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 196px; border-radius: 18px; overflow: hidden; text-decoration: none; color: var(--cream); border: 3px solid var(--teal-ink); outline: 1.5px solid rgba(243,230,200,.45); outline-offset: -9px; box-shadow: 0 5px 0 var(--teal-ink); transition: transform .1s; }
 .card:active { transform: scale(.98); }
 .card.teal { background: var(--teal) var(--grain); background-size: 200px; }
 .card.orange { background: var(--orange) var(--grain); background-size: 200px; }
@@ -18,7 +18,7 @@
 .full .art { width: 62%; margin-left: auto; margin-top: -40px; }
 
 .soonGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.soon { display: flex; align-items: center; gap: 10px; background: var(--mint); border: 3px solid var(--teal-ink); border-radius: 16px; padding: 10px 12px; min-height: 66px; }
+.soon { display: flex; align-items: center; gap: 10px; background: var(--mint); border: 3px solid var(--teal-ink); outline: 1.5px solid rgba(18,48,47,.3); outline-offset: -8px; border-radius: 16px; padding: 10px 12px; min-height: 66px; }
 .soon b { font: 900 italic 16px/1.05 var(--display); text-transform: uppercase; flex: 1; overflow-wrap: anywhere; }
 .soon span { flex: none; width: 62px; font: italic 600 15px/1.1 var(--body); border-left: 2px solid var(--ink); padding-left: 8px; }
 .more { font-size: 15px; color: var(--mute); text-align: center; }

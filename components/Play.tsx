@@ -4,6 +4,8 @@ import { browserClient, ensurePlayer, hasSupabase } from "@/lib/supabase";
 import { choicesOf, correctIndex, formatSlider, scoreAnswer } from "@/lib/scoring";
 import type { ChallengeInfo, ChoiceOptions, Pack, PlayerAnswer, Question, RankOptions, Scored, SliderOptions, SubmitResult, Topic } from "@/lib/types";
 import { Swoosh, TopicBadgeArt } from "./art";
+import { Crumbs } from "./Crumbs";
+import { store } from "@/lib/local";
 import { Result } from "./Result";
 import s from "./play.module.css";
 
@@ -29,7 +31,14 @@ export function TopicBand({ topic }: { topic: Topic }) {
   );
 }
 
-export function Play({ topic, pack, challenge }: { topic: Topic; pack: Pack; challenge?: ChallengeInfo | null }) {
+export type NextTopic = { id: string; name: string };
+
+/** Per-topic completion shown on the home cards: % of the bite done, and the score once finished. */
+export function saveBite(topicId: string, pct: number, score?: number) {
+  store.set(`db_bite_${topicId}`, JSON.stringify({ pct, score: score ?? null, at: Date.now() }));
+}
+
+export function Play({ topic, pack, challenge, nextTopics = [] }: { topic: Topic; pack: Pack; challenge?: ChallengeInfo | null; nextTopics?: NextTopic[] }) {
   const qs = pack.questions;
   const [i, setI] = useState(0);
   const [pts, setPts] = useState<Scored[]>([]);
@@ -41,9 +50,36 @@ export function Play({ topic, pack, challenge }: { topic: Topic; pack: Pack; cha
   const [view, setView] = useState<"q" | "result">("q");
   const [submit, setSubmit] = useState<SubmitState>({ status: hasSupabase ? "saving" : "offline" });
 
+  const [resumed, setResumed] = useState(false);
   const q = qs[i];
+  const roundKey = `db_round_${challenge?.id ?? pack.id}`;
+  const done = pts.length;
+  const pct = Math.round((done / qs.length) * 100);
 
-  useEffect(() => { window.scrollTo(0, 0); }, [i, view]);
+  useEffect(() => { window.scrollTo({ top: 0, behavior: "smooth" }); }, [i, view]);
+
+  // Pick up a half-played bite where the player left it.
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(store.get(roundKey) ?? "null");
+      if (saved && Array.isArray(saved.answers) && saved.answers.length > 0 && saved.answers.length < qs.length) {
+        const n = saved.answers.length;
+        setAnswers(saved.answers); setPts(saved.pts); setI(n); setGuess(startOf(qs[n])); setResumed(true);
+      }
+    } catch { /* ignore */ }
+  }, [roundKey, qs]);
+
+  // Remember progress as the player goes.
+  useEffect(() => {
+    if (view !== "q" || answers.length === 0) return;
+    store.set(roundKey, JSON.stringify({ answers, pts }));
+    saveBite(topic.id, pct);
+  }, [answers, pts, view, roundKey, topic.id, pct]);
+
+  function startOver() {
+    store.set(roundKey, null);
+    setAnswers([]); setPts([]); setI(0); setPick(null); setRank([]); setAnswered(false); setGuess(startOf(qs[0])); setResumed(false);
+  }
 
   async function save(all: PlayerAnswer[]) {
     const sb = browserClient();
@@ -70,13 +106,22 @@ export function Play({ topic, pack, challenge }: { topic: Topic; pack: Pack; cha
   }
 
   function next() {
-    if (i === qs.length - 1) { setView("result"); return; }
+    if (i === qs.length - 1) {
+      store.set(roundKey, null);
+      setView("result");
+      return;
+    }
     setPick(null); setRank([]); setAnswered(false); setGuess(startOf(qs[i + 1]));
     setI(i + 1);
   }
 
   if (view === "result") {
-    return <Result topic={topic} pack={pack} pts={pts} submit={submit} challenge={challenge ?? null} />;
+    return (
+      <div className="slideIn stack">
+        <Crumbs next={{ href: `/leaderboard/${topic.id}`, label: "Leaderboard" }} />
+        <Result topic={topic} pack={pack} pts={pts} submit={submit} challenge={challenge ?? null} nextTopics={nextTopics} />
+      </div>
+    );
   }
 
   const ready = q.format === "slider" || (q.format === "rank" ? rank.length === (q.options as RankOptions).items.length : pick !== null);
@@ -84,20 +129,36 @@ export function Play({ topic, pack, challenge }: { topic: Topic; pack: Pack; cha
 
   return (
     <>
+      <Crumbs next={{ href: `/leaderboard/${topic.id}`, label: "Leaderboard" }} />
       <TopicBand topic={topic} />
 
       <div className={`paper ${s.progress}`}>
-        <span>Question {i + 1} of {qs.length}</span>
-        <span className={s.pills} aria-hidden="true">
-          {qs.map((_, k) => <i key={k} className={k < i || (k === i && answered) ? s.done : k === i ? s.now : ""} />)}
-        </span>
+        <div className={s.progRow}>
+          <span>Question {i + 1} of {qs.length}</span>
+          <span className={s.pills} aria-hidden="true">
+            {qs.map((_, k) => <i key={k} className={k < done ? s.done : k === i ? s.now : ""} />)}
+          </span>
+        </div>
+        <div className={s.pctRow}>
+          <div className={s.bar} role="progressbar" aria-label="Bite completed" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+            <i style={{ width: `${pct}%` }} data-zero={pct === 0 ? "" : undefined} />
+          </div>
+          <span>{pct}% complete</span>
+        </div>
       </div>
+
+      {resumed && !answered && (
+        <div className={s.resume}>
+          <span>Picked up where you left off.</span>
+          <button onClick={startOver}>Start over</button>
+        </div>
+      )}
 
       {challenge && i === 0 && !answered && (
         <div className={s.banner}><b>{challenge.sender_name}</b> scored <b>{challenge.sender_score}/100</b> on these exact five questions. Your turn.</div>
       )}
 
-      <div className={`${s.qcard} ${answered ? s.qsmall : ""} ${answered && q.format === "slider" ? s.qover : ""}`}>
+      <div key={i} className={`slideIn ${s.qcard} ${answered ? s.qsmall : ""} ${answered && q.format === "slider" ? s.qover : ""}`}>
         <h2>{q.question_text}</h2>
         {q.format === "code" && (
           <>

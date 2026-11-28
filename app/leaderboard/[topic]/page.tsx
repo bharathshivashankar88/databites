@@ -5,6 +5,7 @@ import { Leaderboard } from "@/components/Leaderboard";
 import { Header } from "@/components/Header";
 import { Shell } from "@/components/Shell";
 import { Atom, Swoosh } from "@/components/art";
+import { Crumbs } from "@/components/Crumbs";
 
 export const revalidate = 300;
 
@@ -22,6 +23,7 @@ export default async function BoardPage({ params }: { params: Promise<{ topic: s
   return (
     <Shell>
       <Header board={`/leaderboard/${id}`} />
+      <Crumbs next={{ href: `/play/${id}`, label: "Play this topic" }} />
       <div className="titleBlock">
         <div style={{ flex: 1 }}><h1>Leaderboard</h1><Swoosh /></div>
         <Atom className="atom" />

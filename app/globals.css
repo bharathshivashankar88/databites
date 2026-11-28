@@ -57,3 +57,30 @@ input[type=text]:focus, select:focus { border-color: var(--orange); outline: non
 @keyframes pop { 0% { transform: scale(.6); opacity: 0; } 70% { transform: scale(1.06); } 100% { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ── Poster frames ── */
+/* A cream keyline just inside the screen edge, like a printed poster border. */
+body::before { content: ""; position: fixed; inset: 6px; border: 2px solid rgba(243,230,200,.45); border-radius: 18px; pointer-events: none; z-index: 30; }
+@media (min-width: 480px) {
+  .app { border-left: 3px solid var(--teal-ink); border-right: 3px solid var(--teal-ink); box-shadow: 0 0 0 6px var(--teal), 0 0 0 8px rgba(243,230,200,.35); }
+}
+.paper { border: 3px solid var(--teal-ink); box-shadow: 0 5px 0 rgba(0,0,0,.25); outline: 1.5px solid rgba(18,48,47,.3); outline-offset: -9px; }
+.frame { border: 3px solid var(--teal-ink); outline: 1.5px solid rgba(243,230,200,.35); outline-offset: -9px; }
+
+/* ── Screen-to-screen motion ── */
+.screen { animation: screenIn .38s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes screenIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.slideIn { animation: slideIn .35s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes slideIn { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+
+/* breadcrumb row under the header */
+.crumbs { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: -4px; }
+.crumbs a, .crumbs button { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 2.5px solid rgba(243,230,200,.6); color: var(--cream); font: 800 15px var(--body); }
+.crumbs a:hover, .crumbs button:hover { background: rgba(243,230,200,.12); }
+.stack { display: flex; flex-direction: column; gap: 14px; }
+
+/* completion chip on home cards */
+.biteProg { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 8px 12px 0; padding: 4px 8px; background: var(--cream); color: var(--ink); border: 2.5px solid var(--teal-ink); border-radius: 999px; font: 800 15px var(--body); width: fit-content; max-width: calc(100% - 24px); }
+.biteBar { width: 44px; height: 10px; border-radius: 5px; border: 2px solid var(--ink); background: #FBF4E2; overflow: hidden; flex: none; }
+.biteBar i { display: block; height: 100%; background: var(--orange); }
+.biteTxt { white-space: nowrap; }

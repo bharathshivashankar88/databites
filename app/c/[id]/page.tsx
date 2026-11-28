@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getChallenge, getPackById, getTopic } from "@/lib/data";
+import { getChallenge, getPackById, getTopic, getTopics } from "@/lib/data";
 import { Play } from "@/components/Play";
 import { Shell } from "@/components/Shell";
 import { Header } from "@/components/Header";
@@ -28,7 +28,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
   return (
     <Shell>
       <Header board={`/leaderboard/${d.topic.id}`} />
-      <Play topic={d.topic} pack={d.pack} challenge={d.ch} />
+      <Play topic={d.topic} pack={d.pack} challenge={d.ch} nextTopics={(await getTopics()).filter((t) => t.is_live).map((t) => ({ id: t.id, name: t.name }))} />
     </Shell>
   );
 }

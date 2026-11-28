@@ -7,14 +7,14 @@ import { TIERS, scoreEmoji, tierOf, totalScore } from "@/lib/scoring";
 import { browserClient } from "@/lib/supabase";
 import type { ChallengeInfo, Pack, Scored, Topic } from "@/lib/types";
 import { Atom, Gauge, LinkIcon, Rocket, Swoosh, TopicArt, WhatsAppIcon } from "./art";
-import type { SubmitState } from "./Play";
+import { saveBite, type NextTopic, type SubmitState } from "./Play";
 import s from "./result.module.css";
 
 type Standing = { rank: number | null; players: number; city: string | null; city_rank: number | null; percentile: number | null };
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function Result({ topic, pack, pts, submit, challenge }: { topic: Topic; pack: Pack; pts: Scored[]; submit: SubmitState; challenge: ChallengeInfo | null }) {
+export function Result({ topic, pack, pts, submit, challenge, nextTopics = [] }: { topic: Topic; pack: Pack; pts: Scored[]; submit: SubmitState; challenge: ChallengeInfo | null; nextTopics?: NextTopic[] }) {
   const scores = pts.map((x) => x.p);
   const local = totalScore(scores);
   const result = submit.status === "done" ? submit.result : null;
@@ -31,6 +31,15 @@ export function Result({ topic, pack, pts, submit, challenge }: { topic: Topic; 
   const [shown, setShown] = useState(0);
 
   useEffect(() => { setName(store.get("db_name") ?? ""); setCity(store.get("db_city") ?? ""); }, []);
+  useEffect(() => { saveBite(topic.id, 100, total); }, [topic.id, total]);
+
+  // Suggest the next topic this browser hasn't finished yet.
+  const [upNext, setUpNext] = useState<NextTopic | null>(null);
+  useEffect(() => {
+    const others = nextTopics.filter((t) => t.id !== topic.id);
+    const unfinished = others.find((t) => { try { return JSON.parse(store.get(`db_bite_${t.id}`) ?? "null")?.pct !== 100; } catch { return true; } });
+    setUpNext(unfinished ?? others[0] ?? null);
+  }, [nextTopics, topic.id]);
   useEffect(() => { window.scrollTo(0, 0); }, [view]);
 
   // Needle sweep and count-up.
@@ -118,7 +127,7 @@ export function Result({ topic, pack, pts, submit, challenge }: { topic: Topic; 
 
   if (view === "challenge") {
     return (
-      <>
+      <div key="challenge" className="slideIn stack">
         <div className="titleBlock">
           <div><h1>Challenge<br />a friend</h1><Swoosh /></div>
           <Atom className="atom" />
@@ -154,12 +163,13 @@ export function Result({ topic, pack, pts, submit, challenge }: { topic: Topic; 
         <button className="btn cream spread" onClick={copy}><LinkIcon width={28} height={28} /> Copy link <span className="chev">›</span></button>
         <p className="small" role="status">{copyMsg}</p>
         <button className="btn outline" onClick={() => setView("result")}>← Back to my score</button>
-      </>
+        <Link className="btn cream" href="/">Play another topic</Link>
+      </div>
     );
   }
 
   return (
-    <>
+    <div key="result" className="slideIn stack">
       {result?.challenge && (
         <div className={s.vs}>
           {result.challenge.winner === "receiver" ? `You beat ${result.challenge.sender_name}! ${total} vs ${result.challenge.sender_score}`
@@ -195,6 +205,11 @@ export function Result({ topic, pack, pts, submit, challenge }: { topic: Topic; 
         </p>
       )}
 
+      <div className={s.complete}>
+        <div className={s.bar} role="progressbar" aria-label="Bite completed" aria-valuenow={100} aria-valuemin={0} aria-valuemax={100} />
+        <span>100% complete · bite done</span>
+      </div>
+
       <div className={`paper ${s.qs}`}>
         {scores.map((p, k) => (
           <div key={k} className={p >= 90 ? s.qHot : s.qCool}><small>Q{k + 1}</small>{p}</div>
@@ -204,11 +219,18 @@ export function Result({ topic, pack, pts, submit, challenge }: { topic: Topic; 
       <button className="btn mint spread" onClick={() => setView("challenge")}>Challenge a friend <span className="chev">›</span></button>
       {/* A full page load so the round starts fresh. */}
       <a className="btn cream spread" href={`/play/${topic.id}`}>Play again <span className="chev">›</span></a>
+      {upNext && (
+        <Link className={s.next} href={`/play/${upNext.id}`}>
+          <TopicArt id={upNext.id} />
+          <span><small>Up next</small><b>{upNext.name}</b></span>
+          <i aria-hidden="true">→</i>
+        </Link>
+      )}
       <div className="row">
         <Link className={s.textLink} href={`/leaderboard/${topic.id}`}>See the leaderboard</Link>
-        <Link className={s.textLink} href="/">Pick another topic</Link>
+        <Link className={s.textLink} href="/">All topics</Link>
       </div>
       <p className={s.foot}>Your friend gets these exact {pack.questions.length} questions.</p>
-    </>
+    </div>
   );
 }

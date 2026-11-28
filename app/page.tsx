@@ -4,6 +4,7 @@ import { Shell } from "@/components/Shell";
 import { Header } from "@/components/Header";
 import { Ticker } from "@/components/Ticker";
 import { Atom, Swoosh, TopicArt } from "@/components/art";
+import { BiteProgress } from "@/components/BiteProgress";
 import s from "./home.module.css";
 
 export const revalidate = 300;
@@ -33,6 +34,7 @@ export default async function Home() {
             return (
               <Link key={t.id} href={`/play/${t.id}`} className={`${s.card} ${orange ? s.orange : s.teal} ${full ? s.full : ""}`}>
                 <span className={s.title}>{t.name}</span>
+                <BiteProgress topicId={t.id} />
                 <TopicArt id={t.id} className={s.art} />
               </Link>
             );

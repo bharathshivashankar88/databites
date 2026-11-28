@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getPackForTopic, getTopic } from "@/lib/data";
+import { getPackForTopic, getTopic, getTopics } from "@/lib/data";
 import { Play } from "@/components/Play";
 import { Shell } from "@/components/Shell";
 import { Header } from "@/components/Header";
@@ -21,7 +21,7 @@ export default async function PlayPage({ params }: { params: Promise<{ topic: st
   return (
     <Shell>
       <Header board={`/leaderboard/${topic.id}`} />
-      <Play topic={topic} pack={pack} />
+      <Play topic={topic} pack={pack} nextTopics={(await getTopics()).filter((t) => t.is_live).map((t) => ({ id: t.id, name: t.name }))} />
     </Shell>
   );
 }

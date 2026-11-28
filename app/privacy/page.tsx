@@ -4,6 +4,7 @@ import { Header } from "@/components/Header";
 import { Shell } from "@/components/Shell";
 import { DeleteData } from "@/components/DeleteData";
 import { Atom, Swoosh } from "@/components/art";
+import { Crumbs } from "@/components/Crumbs";
 import s from "./privacy.module.css";
 
 export const metadata: Metadata = { title: "Privacy", description: "What Data Bites stores, and how to delete it." };
@@ -13,6 +14,7 @@ export default function Privacy() {
   return (
     <Shell>
       <Header />
+      <Crumbs />
       <div className="titleBlock">
         <div style={{ flex: 1 }}><h1>Privacy &amp; data</h1><Swoosh /></div>
         <Atom className="atom" />
