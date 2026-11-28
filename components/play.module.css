@@ -92,3 +92,56 @@
   .overlap { margin-top: 0; }
   .panel, .sheet { padding: 24px 26px; }
 }
+
+/* Phones: the whole question, answer and reveal fit on one screen. */
+@media (max-width: 959px) {
+  .quiz, .colL, .colR { gap: 8px; }
+  .band { padding: 6px 12px; gap: 10px; border-radius: 18px 18px 0 0; }
+  .badge { width: 42px; height: 42px; }
+  .bandText h2 { font-size: clamp(18px, 5.2vw, 21px); }
+  .bandText :global(.swoosh) { height: 8px; }
+  .progress { margin-top: -8px; border-radius: 0 0 18px 18px; padding: 8px 12px; flex-direction: row; align-items: center; gap: 10px; }
+  .progRow { flex: none; font-size: 15px; }
+  .pills { display: none; }
+  .pctRow { flex: 1; }
+  .bar { height: 14px; }
+  .resume { padding: 6px 12px; border-radius: 14px; }
+  .banner { padding: 8px 12px; font-size: 15px; }
+  .qcard { padding: 16px; gap: 8px; border-radius: 18px; }
+  .qcard h2 { font-size: clamp(19px, 5.6vw, 23px); }
+  .qsmall { padding: 10px 14px; }
+  .qsmall h2 { font-size: 16px; line-height: 1.2; }
+  .qover { padding-bottom: 36px; }
+  .qcard pre { font-size: 15px; padding: 10px 12px; line-height: 1.45; }
+  .qsmall pre, .qsmall .lang { display: none; }
+  .panel { padding: 12px 14px; gap: 10px; border-radius: 18px; }
+  .value { font-size: clamp(40px, 12vw, 52px); padding-top: 0; }
+  .range { height: 40px; }
+  .opts { gap: 8px; }
+  .opt { min-height: 46px; padding: 7px 12px; font-size: 16px; border-radius: 14px; gap: 10px; }
+  .two .opt { min-height: 60px; font-size: 17px; }
+  .n { width: 26px; height: 26px; font-size: 15px; }
+  .hint { margin-bottom: -2px; }
+  .sheet { padding: 6px 14px 12px; gap: 8px; border-radius: 18px; }
+  .overlap { margin-top: -30px; border-radius: 22px 22px 18px 18px; }
+  .vd { font-size: clamp(26px, 7.4vw, 32px); }
+  .sc { font-size: 20px; flex: none; }
+  .qhideM { display: none; }
+  .opt:disabled { min-height: 40px; padding-top: 5px; padding-bottom: 5px; }
+  .two .opt:disabled { min-height: 52px; }
+  .meter { height: 14px; border-width: 2.5px; }
+  .track { height: 36px; margin-top: 0; }
+  .ln { top: 11px; } .gap { top: 14px; } .dot { top: 6px; }
+  .boxes { margin-top: 6px; gap: 8px; }
+  .box b { font-size: 19px; }
+  .why { font-size: 15.5px; line-height: 1.35; }
+  .src { line-height: 1.3; }
+}
+/* Short phones: trim a little more. */
+@media (max-width: 959px) and (max-height: 700px) {
+  .handle { display: none; }
+  .sheet { padding-top: 10px; }
+  .badge { width: 36px; height: 36px; }
+  .qcard { padding: 14px; }
+  .value { font-size: 40px; }
+}

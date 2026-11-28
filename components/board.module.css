@@ -22,3 +22,10 @@
 .mine a { color: var(--mint); }
 .up { color: var(--mint); } .down { color: #FF9C7A; }
 .note { text-align: center; font-size: 15px; opacity: .85; }
+@media (max-width: 959px) {
+  :global(.fit) .table { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+  .picker { min-height: 48px; }
+  .picker select { padding: 8px 4px; font-size: 18px; }
+  .tab { padding: 9px 4px; }
+  .row { padding: 7px 8px; font-size: 16px; }
+}

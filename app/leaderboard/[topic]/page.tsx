@@ -21,7 +21,7 @@ export default async function BoardPage({ params }: { params: Promise<{ topic: s
   const topic = topics.find((t) => t.id === id);
   if (!topic) notFound();
   return (
-    <Shell>
+    <Shell fit>
       <Header board={`/leaderboard/${id}`} />
       <Crumbs next={{ href: `/play/${id}`, label: "Play this topic" }} />
       <div className="titleBlock">

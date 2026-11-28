@@ -96,3 +96,23 @@ body::before { content: ""; position: fixed; inset: 6px; border: 2px solid rgba(
   .titleBlock .atom { width: 140px; height: 140px; }
   .btn { min-height: 62px; }
 }
+
+/* ── Phones: one screen, no scrolling ──
+   "fit" pages take exactly the visible height (dvh follows the browser bars).
+   The .fill region gets the rest; if a very small phone still runs out of room,
+   only that region scrolls, never the page. */
+.deskOnly { display: none; }
+@media (min-width: 960px) { .deskOnly { display: flex; } }
+@media (max-width: 959px) {
+  .app.fit { height: 100vh; height: 100dvh; min-height: 0; gap: 8px; padding-bottom: max(10px, env(safe-area-inset-bottom)); overflow-y: auto; }
+  .app.fit > .fill, .app.fit > .screen > .fill { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+  .app.fit > .fill::-webkit-scrollbar { display: none; }
+  .app.fit .btn { min-height: 50px; padding: 8px 18px; font-size: 20px; }
+  .app.fit .btn.outline, .app.fit .btn.danger { font-size: 17px; }
+  .app.fit .stack { gap: 8px; }
+  .app.fit .titleBlock { padding: 0; }
+  .app.fit .titleBlock h1 { font-size: clamp(28px, 8.4vw, 34px); }
+  .app.fit .titleBlock .atom { width: 64px; height: 64px; }
+  .app.fit .swoosh { height: 10px; margin-top: 2px; }
+  .app.fit input[type=text], .app.fit select { min-height: 48px; padding: 10px 14px; font-size: 16px; }
+}

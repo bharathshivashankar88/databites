@@ -117,8 +117,8 @@ export function Play({ topic, pack, challenge, nextTopics = [] }: { topic: Topic
 
   if (view === "result") {
     return (
-      <div className="slideIn stack">
-        <Crumbs next={{ href: `/leaderboard/${topic.id}`, label: "Leaderboard" }} />
+      <div className="slideIn stack fill">
+        <Crumbs className="deskOnly" next={{ href: `/leaderboard/${topic.id}`, label: "Leaderboard" }} />
         <Result topic={topic} pack={pack} pts={pts} submit={submit} challenge={challenge ?? null} nextTopics={nextTopics} />
       </div>
     );
@@ -129,8 +129,8 @@ export function Play({ topic, pack, challenge, nextTopics = [] }: { topic: Topic
 
   return (
     <>
-      <Crumbs next={{ href: `/leaderboard/${topic.id}`, label: "Leaderboard" }} />
-      <div className={s.quiz}>
+      <Crumbs className="deskOnly" next={{ href: `/leaderboard/${topic.id}`, label: "Leaderboard" }} />
+      <div className={`fill ${s.quiz}`}>
       <div className={s.colL}>
       <TopicBand topic={topic} />
 
@@ -160,7 +160,7 @@ export function Play({ topic, pack, challenge, nextTopics = [] }: { topic: Topic
         <div className={s.banner}><b>{challenge.sender_name}</b> scored <b>{challenge.sender_score}/100</b> on these exact five questions. Your turn.</div>
       )}
 
-      <div key={i} className={`slideIn ${s.qcard} ${answered ? s.qsmall : ""} ${answered && q.format === "slider" ? s.qover : ""}`}>
+      <div key={i} className={`slideIn ${s.qcard} ${answered ? s.qsmall : ""} ${answered && q.format === "slider" ? s.qover : ""} ${answered && q.format === "rank" ? s.qhideM : ""}`}>
         <h2>{q.question_text}</h2>
         {q.format === "code" && (
           <>
@@ -282,7 +282,7 @@ function RankAnswer({ q, rank, setRank, done }: { q: Question; rank: string[]; s
   const order = q.answer.order ?? [];
   return (
     <>
-      <p className={s.hint}>Tap them in order, highest first. Tap again to undo.</p>
+      {!done && <p className={s.hint}>Tap them in order, highest first. Tap again to undo.</p>}
       <div className={s.opts}>
         {items.map((it) => {
           const pos = rank.indexOf(it);

@@ -19,7 +19,7 @@ export default async function PlayPage({ params }: { params: Promise<{ topic: st
   const pack = await getPackForTopic(id);
   if (!pack || pack.questions.length === 0) notFound();
   return (
-    <Shell wide>
+    <Shell wide fit>
       <Header board={`/leaderboard/${topic.id}`} />
       <Play topic={topic} pack={pack} nextTopics={(await getTopics()).filter((t) => t.is_live).map((t) => ({ id: t.id, name: t.name }))} />
     </Shell>

@@ -26,7 +26,7 @@ export default async function ChallengePage({ params }: { params: Promise<{ id: 
   const d = await load((await params).id);
   if (!d) notFound();
   return (
-    <Shell wide>
+    <Shell wide fit>
       <Header board={`/leaderboard/${d.topic.id}`} />
       <Play topic={d.topic} pack={d.pack} challenge={d.ch} nextTopics={(await getTopics()).filter((t) => t.is_live).map((t) => ({ id: t.id, name: t.name }))} />
     </Shell>

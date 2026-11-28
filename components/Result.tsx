@@ -134,15 +134,17 @@ export function Result({ topic, pack, pts, submit, challenge, nextTopics = [] }:
           <div><h1>Challenge<br />a friend</h1><Swoosh /></div>
           <Atom className="atom" />
         </div>
+        <div className={s.fields}>
         <label className="f">
           <span className="sr">Nickname</span>
-          <input type="text" maxLength={24} value={name} placeholder="Nickname (optional)" aria-label="Nickname (optional)"
+          <input type="text" maxLength={24} value={name} placeholder="Nickname" aria-label="Nickname (optional)"
             onChange={(e) => setName(e.target.value.replace(/\s+/g, " ").trimStart())} />
         </label>
         <select value={city} onChange={(e) => setCity(e.target.value)} aria-label="City for city rankings (optional)">
           <option value="">City (optional)</option>
           {CITIES.map((c) => <option key={c}>{c}</option>)}
         </select>
+        </div>
 
         </div>
         <div className={s.colB}>
@@ -164,10 +166,12 @@ export function Result({ topic, pack, pts, submit, challenge, nextTopics = [] }:
         <a className="btn mint spread" href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer">
           <WhatsAppIcon width={30} height={30} /> Share on WhatsApp <span className="chev">›</span>
         </a>
-        <button className="btn cream spread" onClick={copy}><LinkIcon width={28} height={28} /> Copy link <span className="chev">›</span></button>
-        <p className="small" role="status">{copyMsg}</p>
-        <button className="btn outline" onClick={() => setView("result")}>← Back to my score</button>
-        <Link className="btn cream" href="/">Play another topic</Link>
+        <div className={s.pair}>
+          <button className="btn cream spread" onClick={copy}><LinkIcon width={28} height={28} /> {copyMsg.startsWith("Copied") ? "Copied ✓" : "Copy link"} <span className="chev">›</span></button>
+          <button className="btn outline" onClick={() => setView("result")}>← My score</button>
+        </div>
+        <p className={`small ${copyMsg && !copyMsg.startsWith("Copied") ? "" : "sr"}`} role="status">{copyMsg}</p>
+        <Link className={`btn cream ${s.deskBtn}`} href="/">Play another topic</Link>
         </div>
         </div>
       </div>
@@ -226,9 +230,11 @@ export function Result({ topic, pack, pts, submit, challenge, nextTopics = [] }:
         ))}
       </div>
 
-      <button className="btn mint spread" onClick={() => setView("challenge")}>Challenge a friend <span className="chev">›</span></button>
-      {/* A full page load so the round starts fresh. */}
-      <a className="btn cream spread" href={`/play/${topic.id}`}>Play again <span className="chev">›</span></a>
+      <div className={s.pair}>
+        <button className="btn mint spread" onClick={() => setView("challenge")}>Challenge a friend <span className="chev">›</span></button>
+        {/* A full page load so the round starts fresh. */}
+        <a className="btn cream spread" href={`/play/${topic.id}`}>Play again <span className="chev">›</span></a>
+      </div>
       {upNext && (
         <Link className={s.next} href={`/play/${upNext.id}`}>
           <TopicArt id={upNext.id} />
